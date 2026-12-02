@@ -63,23 +63,23 @@ public class JobService {
         if(placements.existsByRequisition_Id(j.getId()))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Job has placement history");
     }
-    @Transactional public JobResponse create(String username, JobRequest r) {
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public JobResponse create(String username, JobRequest r) {
         Requisition j=new Requisition(); j.setOrganization(company(username)); j.setStatus("OPEN");
         apply(j,r); return JobResponse.from(jobs.saveAndFlush(j));
     }
-    @Transactional public JobResponse update(String username, Long id, JobRequest r) {
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public JobResponse update(String username, Long id, JobRequest r) {
         Requisition j=owned(username,id); noPlacements(j);
         if(applications.existsByRequisition_Id(id)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Job has application history");
         if(!"OPEN".equals(j.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Only open jobs can be edited");
         apply(j,r); return JobResponse.from(jobs.saveAndFlush(j));
     }
-    @Transactional public JobResponse cancel(String username, Long id) {
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public JobResponse cancel(String username, Long id) {
         Requisition j=owned(username,id); noPlacements(j);
         if(!"OPEN".equals(j.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Only open jobs can be cancelled");
-        for(JobApplication a:applications.findByRequisition_IdOrderByIdDesc(id)) if("PENDING".equals(a.getStatus())) a.decide("REJECTED");
+        for(JobApplication a:applications.findByRequisition_IdOrderByIdDesc(id)) { if("PENDING".equals(a.getStatus())) a.decide("REJECTED"); else if("INVITED".equals(a.getStatus())) a.decide("CANCELLED"); }
         j.setStatus("CANCELLED"); return JobResponse.from(jobs.saveAndFlush(j));
     }
-    @Transactional public void delete(String username, Long id) {
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public void delete(String username, Long id) {
         Requisition j=owned(username,id); noPlacements(j); if(applications.existsByRequisition_Id(id)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Job has application history"); jobs.delete(j); jobs.flush();
     }
 }
