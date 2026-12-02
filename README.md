@@ -1,60 +1,208 @@
-# Manpower Management System (Labour Placement)
+# Manpower Management System
 
-An integrated database management application developed as a university mini-project.
+A university database mini-project for connecting skilled workers with companies offering short-term contract work. The application manages recruitment, contract placements, attendance and earned wages through a single web interface.
 
-## Tech Stack
-* **Backend:** Java 21, Spring Boot 3.3.x (Spring Web, Spring Data JPA, Bean Validation)
-* **Database:** MySQL (Local WAMP Server)
-* **Build Tool:** Maven
-* **Frontend:** HTML5, CSS3, JavaScript (Vanilla GUI)
+## Features
 
-## Project Structure
+| Role | Capabilities |
+| --- | --- |
+| Worker | Register, manage profile and skills, set availability, browse jobs, apply or withdraw, accept or decline invitations, view contracts and earnings. |
+| Company | Register, manage company profile, create and manage jobs, review applications, invite eligible workers, manage contracts, record attendance and view earned wages. |
+| Administrator | Manage the skills catalogue and monitor workers, companies, jobs, contracts and attendance. |
+
+Recruitment supports both worker-initiated applications and company-initiated invitations. An accepted application or invitation creates a placement, subject to skill, availability, ownership and capacity checks. Earned wages are based on attendance: present = full daily rate, half day = half rate, absent = zero. Estimated full-period wages are not actual payments.
+
+## Technology stack
+
+- Java 21, Spring Boot 3.3.3, Spring Web, Spring Security, Spring Data JPA and Bean Validation
+- MySQL, MySQL Connector/J; WAMP and phpMyAdmin for local database management
+- HTML, CSS and vanilla JavaScript; served directly by Spring Boot
+- Maven, JUnit 5 and Mockito
+
+## Architecture
+
 ```text
-├── pom.xml                 # Maven build dependencies & plugins
-├── .gitignore              # Git ignore rules for build & IDE files
-├── README.md               # Project documentation
-├── frontend-gui/           # Client-side user interface
-│   ├── index.html
-│   ├── css/styles.css
-│   └── js/app.js
+Browser (HTML / CSS / JavaScript)
+             | HTTP, same-origin REST API
+Spring Security (sessions, roles, CSRF)
+             |
+Controllers -> Services -> JPA repositories -> MySQL
+```
+
+The service layer implements recruitment and contract business rules. Passwords are hashed with BCrypt. Role and record-ownership checks restrict access; frontend validation supplements backend validation. The application is configured for local development, not public production deployment.
+
+## Database design
+
+| Table | Purpose |
+| --- | --- |
+| `users` | Authentication and roles |
+| `client_organizations` | Company profiles |
+| `skills` | Skill catalogue and standard rates |
+| `labourers` | Worker profiles and availability |
+| `labourer_skills` | Worker-to-skill many-to-many relationship |
+| `requisitions` | Job postings and worker requirements |
+| `applications` | Worker applications and company invitations |
+| `placements` | Contract assignments and agreed terms |
+| `attendance_logs` | Daily attendance per placement |
+
+The relational design uses primary keys, foreign keys, unique constraints and a junction table. Contract dates and rates are retained as agreed historical terms. The updated schema includes domain checks for fresh installations; existing databases may need a separate migration. `database/schema-audit.sql` provides a read-only audit of existing records.
+
+## Getting started (Windows / PowerShell)
+
+### 1. Prerequisites
+
+Install JDK 21, Maven and MySQL (8.0.16 or later for enforced CHECK constraints). WAMP with phpMyAdmin is one way to run MySQL locally. Check that Java and Maven are on PATH:
+
+```powershell
+java -version
+mvn -version
+```
+
+Clone the repository or extract the project ZIP and open a terminal in the directory containing `pom.xml`.
+
+```powershell
+git clone https://github.com/SithuraJayawardana/Manpower_Management_System.git
+cd Manpower_Management_System
+```
+
+### 2. Initialize a new database
+
+Start MySQL and open phpMyAdmin. For a **fresh installation only**, create an empty database:
+
+```sql
+CREATE DATABASE labour_placement_db CHARACTER SET utf8mb4;
+```
+
+Select `labour_placement_db` in phpMyAdmin. Import these files in order using the Import tab:
+
+1. `src/main/resources/schema.sql` — creates the tables and constraints.
+2. `src/main/resources/data.sql` — inserts the initial skills catalogue.
+
+Do not reimport these scripts into a working database as a substitute for migrations. Back up existing data before schema changes. The seed script does not create login accounts.
+
+### 3. Configure the application
+
+The final development configuration defaults to MySQL on `localhost:3306`, database `labour_placement_db`, username `root` and an empty password, for compatibility with local WAMP. Prefer a dedicated database account with a password and appropriate permissions. Set overrides in the same PowerShell session used to launch the application, if needed:
+
+```powershell
+$env:DB_URL = 'jdbc:mysql://localhost:3306/labour_placement_db?useSSL=false'
+$env:DB_USERNAME = 'your_database_username'
+$env:DB_PASSWORD = 'your_database_password'
+```
+
+Replace placeholders with your own settings; do not commit passwords. The default server address is `127.0.0.1` and the port is `8080` (overridable with `SERVER_PORT`). SQL initialization is disabled (`spring.sql.init.mode=never`) to prevent re-seeding on every restart. Hibernate is configured with `ddl-auto=update` for development. A fresh-installation validation with `ddl-auto=validate` is recommended before release.
+
+### 4. Provision an administrator (first run)
+
+Public registration is for workers and companies only. To create the initial administrator, set the bootstrap variables before starting Spring Boot. Enter a password of at least 12 characters and at most 72 UTF-8 bytes. Use a unique password; the following prompt avoids embedding it in the README or shell command history.
+
+```powershell
+$env:LABOUR_ADMIN_USERNAME = 'admin'
+$securePassword = Read-Host 'New administrator password' -AsSecureString
+$env:LABOUR_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $securePassword).Password
+mvn spring-boot:run
+```
+
+The bootstrap creates the account only if it does not already exist. It does not reset an existing administrator password. The username must contain 3–50 lowercase letters, digits or underscores (the bootstrap normalizes input to lowercase).
+
+After stopping the server, remove the bootstrap password from the terminal environment:
+
+```powershell
+Remove-Item Env:LABOUR_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+```
+
+For subsequent launches, use `mvn spring-boot:run` without the bootstrap variables.
+
+### 5. Open the application
+
+Visit [http://localhost:8080/](http://localhost:8080/) in a browser. Use the registration page to create worker and company accounts, or sign in with the administrator account created above. The appropriate dashboard opens according to the user's role.
+
+Do not use Live Server or a separate frontend server. The frontend and API share the Spring Boot origin, session cookies and CSRF protection.
+
+## Suggested demonstration workflow
+
+1. Sign in as administrator and review or create a skill.
+2. Register a worker and add the matching skill; set availability to AVAILABLE.
+3. Register a company and publish a job with a valid date range, required worker count and daily wage.
+4. Apply as the worker, then accept the application as the company. Alternatively, invite another eligible worker and accept the invitation from that worker's account.
+5. Review the generated contract and updated worker/job statuses.
+6. For a contract that has begun and remains active, record attendance on valid work dates. View the earnings summary in both dashboards.
+7. Review the system-wide records as administrator. Complete or terminate a disposable demonstration contract according to the allowed status transitions.
+
+Future-dated contracts cannot record attendance yet. Zero earned wages are expected when there are no paid attendance records.
+
+## Automated tests
+
+Run from the project root using JDK 21:
+
+```powershell
+mvn test
+```
+
+Or execute just the recruitment and attendance service suites:
+
+```powershell
+mvn "-Dtest=ApplicationServiceTest,AttendanceServiceTest" test
+```
+
+Latest developer-reported result:
+
+| Suite | Tests passed |
+| --- | ---: |
+| Recruitment and applications | 27/27 |
+| Attendance and wages | 13/13 |
+| **Total** | **40/40** |
+
+Failures: 0; errors: 0; skipped: 0. Maven reported `BUILD SUCCESS` in 16.786 seconds. Reports are generated in `target/surefire-reports/`.
+
+These unit tests use mocked repositories and do not require MySQL or a running web server. They do not establish live database constraint enforcement, concurrent recruitment safety, HTTP authorization/CSRF correctness or complete browser integration. Fresh database installation and comprehensive end-to-end verification remain separate tasks.
+
+## Project structure
+
+```text
+Manpower_Management_System/
+├── pom.xml
+├── README.md
+├── AUTOMATED_TESTING.md
+├── database/
+│   └── schema-audit.sql
 └── src/
     ├── main/
     │   ├── java/com/labour/placement/
-    │   │   ├── config/     # Security and CORS configurations
-    │   │   ├── controller/ # REST API endpoints
-    │   │   ├── dto/        # Request & Response DTOs
-    │   │   ├── model/      # JPA Entities
-    │   │   ├── repository/ # Spring Data JPA Repositories
-    │   │   ├── service/    # Business logic & services
+    │   │   ├── config/
+    │   │   ├── controller/
+    │   │   ├── dto/
+    │   │   ├── model/
+    │   │   ├── repository/
+    │   │   ├── service/
     │   │   └── LabourPlacementApplication.java
     │   └── resources/
-    │       ├── application.properties # WAMP DB configuration
-    │       ├── schema.sql             # 3NF DDL table definitions
-    │       └── data.sql               # Seed / test data
+    │       ├── application.properties
+    │       ├── schema.sql
+    │       ├── data.sql
+    │       └── static/
+    │           ├── index.html
+    │           ├── register.html
+    │           ├── dashboard.html
+    │           └── assets/
+    │               ├── app.css
+    │               ├── api.js
+    │               ├── auth.js
+    │               └── dashboard.js
+    └── test/java/com/labour/placement/service/
+        ├── ApplicationServiceTest.java
+        └── AttendanceServiceTest.java
 ```
 
-## Getting Started
+## Troubleshooting
 
-### 1. Database Setup
-1. Start your local **WAMP Server** (ensure MySQL service is active on port 3306).
-2. Create the database:
-   ```sql
-   CREATE DATABASE labour_placement_db;
-   ```
-3. Execute your table creation scripts from `src/main/resources/schema.sql`.
+- **Database connection failure:** check MySQL is running, database name, port and credentials.
+- **Port 8080 in use:** stop the other server or set `SERVER_PORT` to an unused port and open the corresponding URL.
+- **No skills on a new database:** verify that `data.sql` was imported after the schema.
+- **Administrator cannot log in:** confirm the bootstrap variables were set in the launching terminal and the account was created. Setting a new bootstrap password does not reset an existing account.
+- **Stale frontend:** reload with Ctrl+F5 after updating static files.
+- **Test JVM compatibility problems:** check `mvn -version` and use JDK 21.
 
-### 2. Run the Backend
-Using Maven:
-```bash
-./mvnw spring-boot:run
-# or if Maven is installed globally:
-mvn spring-boot:run
-```
-The API server will start at `http://localhost:8080`.
+## Scope and limitations
 
-### 3. Open the Frontend GUI
-Open `frontend-gui/index.html` in your browser or run a simple local server:
-```bash
-cd frontend-gui
-python -m http.server 3000
-```
+This is an academic, localhost-oriented application. Wage summaries are estimates of earned amounts, not payment processing; overtime settlement and production deployment hardening are outside the implemented scope. Keep database backups, credentials, build output and personal data out of the public repository.
