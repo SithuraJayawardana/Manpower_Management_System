@@ -36,6 +36,7 @@ public class SecurityConfig {
             .csrf(c->c.csrfTokenRepository(csrf))
             .authorizeHttpRequests(a->a
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET,"/","/index.html","/register.html","/dashboard.html","/assets/app.css","/assets/api.js","/assets/auth.js","/assets/dashboard.js").permitAll()
                 .requestMatchers(HttpMethod.GET,"/api/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/auth/register/worker","/api/auth/register/company","/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET,"/api/skills","/api/skills/**").hasAnyRole("WORKER","COMPANY","ADMIN")
