@@ -1,6 +1,7 @@
 package com.labour.placement.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -37,6 +38,14 @@ public class Labourer {
 
     @Column(name = "status", nullable = false, length = 20)
     private String status = "AVAILABLE"; // AVAILABLE, ASSIGNED, INACTIVE
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "user_id", unique = true)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private User user;
+
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

@@ -2,10 +2,7 @@
 -- Manpower Management System - Initial Test Data
 -- ==============================================================================
 
--- 1. Initial Users (Passwords can be hashed in production)
-INSERT INTO users (username, password_hash, full_name, role) VALUES
-('admin', 'admin123', 'System Administrator', 'ADMIN'),
-('recruiter1', 'recruit123', 'Sarah Jenkins', 'OPERATOR');
+-- 1. Accounts are created through the registration API. Never seed plaintext passwords.
 
 -- 2. Client Organizations
 INSERT INTO client_organizations (org_name, contact_person, email, phone, address) VALUES

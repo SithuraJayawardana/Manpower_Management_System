@@ -1,33 +1,48 @@
 package com.labour.placement.config;
+import com.labour.placement.repository.UserRepository;
+import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.web.authentication.session.*;
+import java.util.List;
+import java.util.Locale;
 
-import org.springframework.context.annotation.Configuration;
-
-/**
- * Security and Validation Foundation Configuration.
- *
- * Manual Implementation Checklist:
- * 1. Data Validation:
- *    - Configure method-level validation beans if needed.
- *    - Ensure Bean Validation (@Valid / @Validated) handles all DTO inputs in controllers.
- * 2. Security Measures:
- *    - Implement security filter chain (authentication & authorization rules).
- *    - Configure CORS (Cross-Origin Resource Sharing) mappings to allow frontend-gui origins.
- *    - Implement input sanitization / XSS prevention filters or interceptors.
- *    - Configure secure password hashing (e.g., BCryptPasswordEncoder) for user authentication.
- *    - Prevent CSRF or configure CSRF protection tokens according to frontend architecture.
- */
 @Configuration
 public class SecurityConfig {
-
-    // TODO: Define SecurityFilterChain bean
-    // Example:
-    // @Bean
-    // public SecurityFilterChain filterChain(HttpSecurity http) throws Exception { ... }
-
-    // TODO: Define PasswordEncoder bean
-    // Example:
-    // @Bean
-    // public PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
-
-    // TODO: Define WebMvcConfigurer / CorsConfigurationSource for CORS mapping
+    @Bean PasswordEncoder passwordEncoder(){return new BCryptPasswordEncoder();}
+    @Bean UserDetailsService userDetailsService(UserRepository users){
+        return name -> users.findByUsername(name.toLowerCase(Locale.ROOT))
+            .map(u -> org.springframework.security.core.userdetails.User.withUsername(u.getUsername()).password(u.getPasswordHash()).roles(u.getRole()).build())
+            .orElseThrow(()->new UsernameNotFoundException("Invalid credentials"));
+    }
+    @Bean AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {return config.getAuthenticationManager();}
+    @Bean SecurityContextRepository securityContextRepository(){return new HttpSessionSecurityContextRepository();}
+    @Bean HttpSessionCsrfTokenRepository csrfTokenRepository(){return new HttpSessionCsrfTokenRepository();}
+    @Bean SessionAuthenticationStrategy sessionAuthenticationStrategy(HttpSessionCsrfTokenRepository csrf){
+        return new CompositeSessionAuthenticationStrategy(List.of(new ChangeSessionIdAuthenticationStrategy(),new org.springframework.security.web.csrf.CsrfAuthenticationStrategy(csrf)));
+    }
+    @Bean SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository contexts, HttpSessionCsrfTokenRepository csrf) throws Exception {
+        http.securityContext(c->c.securityContextRepository(contexts))
+            .csrf(c->c.csrfTokenRepository(csrf))
+            .authorizeHttpRequests(a->a
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/auth/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST,"/api/auth/register/worker","/api/auth/register/company","/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET,"/api/skills","/api/skills/**").hasAnyRole("WORKER","COMPANY","ADMIN")
+                .requestMatchers("/api/skills","/api/skills/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET,"/api/users/me").authenticated()
+                .anyRequest().denyAll())
+            .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->res.sendError(401)))
+            .logout(l->l.logoutUrl("/api/auth/logout").logoutSuccessHandler((req,res,auth)->res.setStatus(204)).deleteCookies("JSESSIONID"));
+        return http.build();
+    }
 }

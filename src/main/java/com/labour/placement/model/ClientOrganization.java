@@ -1,6 +1,8 @@
 package com.labour.placement.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -31,6 +33,14 @@ public class ClientOrganization {
 
     @Column(name = "address", columnDefinition = "TEXT")
     private String address;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @jakarta.persistence.JoinColumn(name = "user_id", unique = true)
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private User user;
+
+    public User getUser() { return user; }
+    public void setUser(User user) { this.user = user; }
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
