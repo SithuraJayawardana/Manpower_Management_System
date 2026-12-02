@@ -6,5 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PlacementRepository extends JpaRepository<Placement, Long> {
-    // TODO: Define custom query methods once Entity attributes are set.
+    boolean existsByLabourer_Id(Long labourerId);
+    boolean existsByLabourer_IdAndStatus(Long labourerId, String status);
 }

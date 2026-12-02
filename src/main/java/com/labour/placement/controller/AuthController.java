@@ -1,5 +1,6 @@
 package com.labour.placement.controller;
 import com.labour.placement.dto.*;
+import com.labour.placement.config.AccountSessionFilter;
 import com.labour.placement.service.AuthService;
 import jakarta.servlet.http.*;
 import jakarta.validation.Valid;
@@ -33,10 +34,12 @@ public class AuthController {
         if(r.password().getBytes(StandardCharsets.UTF_8).length>72) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");
         try {
             Authentication auth=manager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(r.username(),r.password()));
+            AccountResponse account=service.account(auth.getName());
             sessions.onAuthentication(auth,req,res);
+            req.getSession(true).setAttribute(AccountSessionFilter.ACCOUNT_ID,account.id());
             var context=SecurityContextHolder.createEmptyContext();context.setAuthentication(auth);
             SecurityContextHolder.setContext(context);contexts.saveContext(context,req,res);
-            return service.account(auth.getName());
+            return account;
         } catch(org.springframework.security.core.AuthenticationException ex){
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials");
         }

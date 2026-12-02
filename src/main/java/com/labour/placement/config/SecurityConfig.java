@@ -30,8 +30,9 @@ public class SecurityConfig {
     @Bean SessionAuthenticationStrategy sessionAuthenticationStrategy(HttpSessionCsrfTokenRepository csrf){
         return new CompositeSessionAuthenticationStrategy(List.of(new ChangeSessionIdAuthenticationStrategy(),new org.springframework.security.web.csrf.CsrfAuthenticationStrategy(csrf)));
     }
-    @Bean SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository contexts, HttpSessionCsrfTokenRepository csrf) throws Exception {
-        http.securityContext(c->c.securityContextRepository(contexts))
+    @Bean SecurityFilterChain filterChain(HttpSecurity http, SecurityContextRepository contexts, HttpSessionCsrfTokenRepository csrf, UserRepository users) throws Exception {
+        http.addFilterAfter(new AccountSessionFilter(users),org.springframework.security.web.context.SecurityContextHolderFilter.class)
+            .securityContext(c->c.securityContextRepository(contexts))
             .csrf(c->c.csrfTokenRepository(csrf))
             .authorizeHttpRequests(a->a
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
@@ -40,6 +41,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,"/api/skills","/api/skills/**").hasAnyRole("WORKER","COMPANY","ADMIN")
                 .requestMatchers("/api/skills","/api/skills/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET,"/api/users/me").authenticated()
+                .requestMatchers("/api/workers/me","/api/workers/me/**").hasRole("WORKER")
+                .requestMatchers(HttpMethod.GET,"/api/workers","/api/workers/*").hasAnyRole("COMPANY","ADMIN")
                 .anyRequest().denyAll())
             .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->res.sendError(401)))
             .logout(l->l.logoutUrl("/api/auth/logout").logoutSuccessHandler((req,res,auth)->res.setStatus(204)).deleteCookies("JSESSIONID"));
