@@ -6,5 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    // TODO: Define custom query methods (e.g., findByUsername) once Entity attributes are set.
+    java.util.Optional<User> findByUsername(String username);
+    boolean existsByUsername(String username);
 }

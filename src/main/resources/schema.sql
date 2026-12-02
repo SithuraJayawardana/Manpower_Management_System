@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS users (
 -- 2. Client Organizations Table
 CREATE TABLE IF NOT EXISTS client_organizations (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNIQUE,
+    CONSTRAINT fk_client_organizations_user FOREIGN KEY (user_id) REFERENCES users(id),
     org_name VARCHAR(120) NOT NULL,
     contact_person VARCHAR(100) NOT NULL,
     email VARCHAR(100) NOT NULL UNIQUE,
@@ -37,6 +39,8 @@ CREATE TABLE IF NOT EXISTS skills (
 -- 4. Labourers Table
 CREATE TABLE IF NOT EXISTS labourers (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNIQUE,
+    CONSTRAINT fk_labourers_user FOREIGN KEY (user_id) REFERENCES users(id),
     nic_or_id VARCHAR(30) NOT NULL UNIQUE,
     full_name VARCHAR(100) NOT NULL,
     phone VARCHAR(20) NOT NULL,
