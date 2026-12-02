@@ -17,9 +17,10 @@ public class JobService {
     private final ClientOrganizationRepository companies;
     private final SkillRepository skills;
     private final PlacementRepository placements;
+    private final JobApplicationRepository applications;
     public JobService(RequisitionRepository jobs, ClientOrganizationRepository companies,
-                      SkillRepository skills, PlacementRepository placements) {
-        this.jobs=jobs; this.companies=companies; this.skills=skills; this.placements=placements;
+                      SkillRepository skills, PlacementRepository placements, JobApplicationRepository applications) {
+        this.jobs=jobs; this.companies=companies; this.skills=skills; this.placements=placements; this.applications=applications;
     }
     private LocalDate today() { return LocalDate.now(ZoneId.of("Asia/Colombo")); }
     private ClientOrganization company(String username) {
@@ -30,7 +31,7 @@ public class JobService {
         return jobs.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found"));
     }
     private Requisition owned(String username, Long id) {
-        Requisition j=find(id);
+        Requisition j=jobs.lockById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Job not found"));
         if(!j.getOrganization().getId().equals(company(username).getId()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Not your job");
         return j;
@@ -68,15 +69,17 @@ public class JobService {
     }
     @Transactional public JobResponse update(String username, Long id, JobRequest r) {
         Requisition j=owned(username,id); noPlacements(j);
+        if(applications.existsByRequisition_Id(id)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Job has application history");
         if(!"OPEN".equals(j.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Only open jobs can be edited");
         apply(j,r); return JobResponse.from(jobs.saveAndFlush(j));
     }
     @Transactional public JobResponse cancel(String username, Long id) {
         Requisition j=owned(username,id); noPlacements(j);
         if(!"OPEN".equals(j.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Only open jobs can be cancelled");
+        for(JobApplication a:applications.findByRequisition_IdOrderByIdDesc(id)) if("PENDING".equals(a.getStatus())) a.decide("REJECTED");
         j.setStatus("CANCELLED"); return JobResponse.from(jobs.saveAndFlush(j));
     }
     @Transactional public void delete(String username, Long id) {
-        Requisition j=owned(username,id); noPlacements(j); jobs.delete(j); jobs.flush();
+        Requisition j=owned(username,id); noPlacements(j); if(applications.existsByRequisition_Id(id)) throw new ResponseStatusException(HttpStatus.CONFLICT,"Job has application history"); jobs.delete(j); jobs.flush();
     }
 }

@@ -19,13 +19,15 @@ public class WorkerService {
     private final PlacementRepository placements;
     private final UserRepository users;
     private final PasswordEncoder encoder;
+    private final JobApplicationRepository applications;
     public WorkerService(LabourerRepository workers, SkillRepository skills, PlacementRepository placements,
-                         UserRepository users, PasswordEncoder encoder) {
-        this.workers=workers; this.skills=skills; this.placements=placements; this.users=users; this.encoder=encoder;
+                         UserRepository users, PasswordEncoder encoder, JobApplicationRepository applications) {
+        this.workers=workers; this.skills=skills; this.placements=placements; this.users=users; this.encoder=encoder; this.applications=applications;
     }
     private Labourer own(String username) {
         return workers.findByUser_Username(username).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Worker profile not found"));
     }
+    private Labourer locked(String username){return workers.lockByUsername(username).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Worker profile not found"));}
     public WorkerProfileResponse me(String username) { return WorkerProfileResponse.from(own(username)); }
     public List<WorkerSummary> browse(String status, Long skillId) {
         if(status != null && !Set.of("AVAILABLE","ASSIGNED","INACTIVE").contains(status))
@@ -39,14 +41,14 @@ public class WorkerService {
     }
     @Transactional
     public WorkerProfileResponse update(String username, WorkerProfileRequest r) {
-        Labourer w=own(username);
+        Labourer w=locked(username);
         w.setFullName(r.fullName().strip()); w.getUser().setFullName(w.getFullName());
         w.setPhone(r.phone().strip()); w.setAddress(r.address());
         return WorkerProfileResponse.from(w);
     }
     @Transactional
     public WorkerProfileResponse status(String username, WorkerStatusRequest r) {
-        Labourer w=own(username);
+        Labourer w=locked(username);
         if("ASSIGNED".equals(w.getStatus()) || placements.existsByLabourer_IdAndStatus(w.getId(),"ACTIVE"))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Active assignment prevents availability changes");
         w.setStatus(r.status()); return WorkerProfileResponse.from(w);
@@ -54,7 +56,7 @@ public class WorkerService {
     public List<WorkerSkillResponse> listSkills(String username) {return WorkerSummary.from(own(username)).skills();}
     @Transactional
     public List<WorkerSkillResponse> addSkill(String username, Long id) {
-        Labourer w=own(username);
+        Labourer w=locked(username);
         Skill skill=skills.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Skill not found"));
         if(w.getSkills().stream().anyMatch(s->s.getId().equals(id)))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Skill already linked");
@@ -62,18 +64,19 @@ public class WorkerService {
     }
     @Transactional
     public void removeSkill(String username, Long id) {
-        Labourer w=own(username);
+        Labourer w=locked(username);
         Skill skill=w.getSkills().stream().filter(s->s.getId().equals(id)).findFirst()
             .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Worker skill not found"));
         w.removeSkill(skill);
     }
     @Transactional
     public void delete(String username, String password) {
-        Labourer w=own(username); User u=w.getUser();
+        Labourer w=locked(username); User u=w.getUser();
         if(password.getBytes(StandardCharsets.UTF_8).length>72 || !encoder.matches(password,u.getPasswordHash()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Incorrect password");
         if("ASSIGNED".equals(w.getStatus()) || placements.existsByLabourer_Id(w.getId()))
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Placement history prevents deletion; use inactive status when eligible");
+        if(applications.existsByLabourer_Id(w.getId())) throw new ResponseStatusException(HttpStatus.CONFLICT,"Application history prevents deletion");
         w.getSkills().clear(); workers.delete(w); workers.flush();
         users.delete(u); users.flush();
     }
