@@ -1,0 +1,79 @@
+MANPOWER MANAGEMENT SYSTEM (LABOUR PLACEMENT SYSTEM)
+Database Systems - ICT 2308 | Individual Mini-Project
+Rajarata University of Sri Lanka
+
+1. REQUIRED SOFTWARE
+--------------------
+- Java Development Kit (JDK) 21 (project compilation target)
+  https://adoptium.net/
+- Apache Maven 3.6.3 or later (build, dependency resolution and testing)
+  https://maven.apache.org/
+- MySQL Server 8.0.16 or later (relational database with enforced CHECK constraints)
+  https://dev.mysql.com/downloads/mysql/
+- A modern web browser with JavaScript enabled (Chrome, Edge or Firefox)
+- Internet access for the initial Maven dependency download, unless dependencies
+  are already cached locally.
+
+2. TECHNOLOGIES
+---------------
+Backend: Java, Spring Boot 3.3.3, Spring MVC REST APIs, Spring Security,
+Spring Data JPA, Hibernate ORM, Jakarta Bean Validation, JDBC, BCrypt,
+HTTP session authentication and CSRF protection.
+Frontend: HTML5, CSS3, vanilla JavaScript, Fetch API.
+Database: MySQL, SQL, relational tables, keys and constraints.
+Testing: JUnit 5 and Mockito via Spring Boot Test.
+Build: Apache Maven.
+
+3. MAVEN DEPENDENCIES (DECLARED IN pom.xml)
+------------------------------------------
+Spring Boot parent: org.springframework.boot:spring-boot-starter-parent:3.3.3
+- org.springframework.boot:spring-boot-starter-security
+- org.springframework.boot:spring-boot-starter-web
+- org.springframework.boot:spring-boot-starter-data-jpa
+- org.springframework.boot:spring-boot-starter-validation
+- com.mysql:mysql-connector-j (runtime scope)
+- org.springframework.boot:spring-boot-starter-test (test scope)
+Build plugin: org.springframework.boot:spring-boot-maven-plugin
+Dependency versions are managed by the Spring Boot parent POM. Maven
+resolves the declared and transitive dependencies automatically.
+
+4. OPTIONAL DEVELOPMENT AND DATABASE TOOLS
+------------------------------------------
+- WampServer: local MySQL hosting on Windows (https://www.wampserver.com/)
+- phpMyAdmin: database management and SQL import/export (https://www.phpmyadmin.net/)
+- Visual Studio Code: source editing (https://code.visualstudio.com/)
+- Git and GitHub: version control (https://git-scm.com/ and https://github.com/)
+- Postman: REST API testing (https://www.postman.com/)
+These tools are not mandatory to run the application if equivalent tools are used.
+No separate frontend server, Node.js or npm installation is required.
+
+5. PROJECT SETUP AND EXECUTION
+------------------------------
+1. Start MySQL and create an empty database named labour_placement_db.
+2. For a fresh installation, import src/main/resources/schema.sql followed by
+   src/main/resources/data.sql into that database. Do not overwrite existing data.
+3. Configure database access using DB_URL, DB_USERNAME and DB_PASSWORD environment
+   variables if needed. See README.md for local defaults and setup instructions.
+4. Provision the initial administrator using LABOUR_ADMIN_USERNAME and
+   LABOUR_ADMIN_PASSWORD as described in README.md. Do not commit credentials.
+5. From the directory containing pom.xml, run:
+      mvn spring-boot:run
+6. Open http://localhost:8080/ (default address and port).
+7. Register worker and company accounts through the application.
+
+6. AUTOMATED TESTING
+--------------------
+Run from the project root:
+    mvn test
+Unit tests use mocked repositories and do not require a live database.
+Reported test run: 40 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+See AUTOMATED_TESTING.md for further details. Live database and end-to-end
+verification are separate from the unit tests.
+
+7. DOCUMENTATION
+----------------
+README.md - installation, configuration and application overview.
+AUTOMATED_TESTING.md - automated testing instructions.
+src/main/resources/schema.sql - database structure.
+src/main/resources/data.sql - initial skills catalogue.
+database/schema-audit.sql - read-only database integrity audit.
