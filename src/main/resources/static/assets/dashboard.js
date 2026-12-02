@@ -46,7 +46,25 @@ function setupDashboardShell(){
  mobile.addEventListener('change',()=>{if(sidebar.contains(document.activeElement))toggle.focus();sync();});
  nav.addEventListener('click',e=>{if(e.target.closest('button'))closeMobile();});
  sidebar.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(mobile.matches)mobileOpen=false;else desktopOpen=false;sync();toggle.focus();}});
- const update=()=>{const active=nav.querySelector('[aria-current="page"]');if(active){byId('page-context').textContent=active.textContent;document.title=active.textContent+' | Manpower Management System';}};
+ // Decorative icons preserve the exact navigation text used by role handlers.
+ const iconPaths={
+  'Overview':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  'My profile':'M20 21v-2a7 7 0 0 0-14 0v2 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
+  'Company profile':'M3 21V5h12v16 M15 11h6v10 M7 9h4 M7 13h4 M7 17h4 M2 21h20',
+  'My skills':'M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+  'Find jobs':'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
+  'Job postings':'M3 8h18v12H3z M8 8V4h8v4 M3 13h18 M10 13v2h4v-2',
+  'Create job':'M12 5v14 M5 12h14',
+  'Applications':'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
+  'Applicants':'M16 21v-2a6 6 0 0 0-12 0v2 M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 8h4 M19 6v4',
+  'Invitations':'M3 5h18v14H3z M3 6l9 7 9-7',
+  'My contracts':'M5 3h14v18H5z M8 8h8 M8 13l2 2 5-5',
+  'My earnings':'M3 6h18v14H3z M3 9h18 M16 15h2',
+  'Attendance':'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 15l2 2 5-5'
+ };
+ Object.assign(iconPaths,{'Skills':iconPaths['My skills'],'Workers':iconPaths['Applicants'],'Find workers':iconPaths['Find jobs'],'Companies':iconPaths['Company profile'],'Jobs':iconPaths['Job postings'],'Contracts':iconPaths['My contracts']});
+ function decorateNav(){for(const item of nav.querySelectorAll('button,a')){if(item.querySelector('.nav-icon'))continue;const d=iconPaths[item.textContent.trim()];if(!d)continue;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');svg.setAttribute('class','nav-icon');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');path.setAttribute('d',d);svg.append(path);item.prepend(svg);}}
+ const update=()=>{decorateNav();const active=nav.querySelector('[aria-current="page"]');if(active){byId('page-context').textContent=active.textContent;document.title=active.textContent+' | Manpower Management System';}};
  new MutationObserver(update).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});
  sync();update();
 }
