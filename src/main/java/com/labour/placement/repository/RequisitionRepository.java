@@ -6,5 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface RequisitionRepository extends JpaRepository<Requisition, Long> {
-    // TODO: Define custom query methods once Entity attributes are set.
+    boolean existsByOrganization_Id(Long organizationId);
 }
