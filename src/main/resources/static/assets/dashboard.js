@@ -1,9 +1,41 @@
 'use strict';
 const byId=id=>document.getElementById(id);
 const roles={WORKER:{description:'Manage your work opportunities and contracts.',tiles:[['My profile','Personal information and skills'],['Find jobs','Browse and apply for contract work'],['Applications & invitations','Track recruitment decisions'],['My contracts','View attendance and earnings']]},COMPANY:{description:'Manage recruitment and your assigned workforce.',tiles:[['Company profile','Organization and contact details'],['Job postings','Create and manage job opportunities'],['Recruitment','Review applicants and invite candidates'],['Contracts & attendance','Manage assignments and wage records']]},ADMIN:{description:'Manage the workforce placement platform.',tiles:[['Skills','Maintain the skills catalogue'],['Workers','View the worker directory'],['Jobs','Review job postings'],['Contracts','Review contract and attendance information']]}};
-function errorMessage(text){byId('message').textContent=text;byId('message').hidden=false;}
+// Step 7.6: shared feedback; no changes to API or authentication.
+function dashboardNotice(text,success=false){
+ const message=byId('message');
+ message.textContent=text;message.classList.toggle('success',success);
+ message.hidden=success; // errors remain available inline; success is announced by the toast
+ let stack=byId('dashboard-toasts');
+ if(!stack){stack=document.createElement('div');stack.id='dashboard-toasts';stack.className='dashboard-toasts';document.body.append(stack);}
+ const toast=document.createElement('div');toast.className='dashboard-toast '+(success?'toast-success':'toast-error');
+ const content=document.createElement('div');const title=document.createElement('strong');title.textContent=success?'Success':'Request failed';
+ const body=document.createElement('p');body.textContent=text;content.append(title,body);
+ if(success){content.setAttribute('role','status');content.setAttribute('aria-live','polite');}
+ const close=document.createElement('button');close.type='button';close.className='toast-close';close.textContent='×';close.setAttribute('aria-label','Dismiss notification');
+ toast.append(content,close);stack.append(toast);close.addEventListener('click',()=>toast.remove());
+ while(stack.children.length>4)stack.firstElementChild.remove();
+ if(success){let timer;const schedule=()=>{clearTimeout(timer);timer=setTimeout(()=>toast.remove(),6500);};schedule();toast.addEventListener('pointerenter',()=>clearTimeout(timer));toast.addEventListener('pointerleave',()=>{if(!toast.contains(document.activeElement))schedule();});toast.addEventListener('focusin',()=>clearTimeout(timer));toast.addEventListener('focusout',e=>{if(!toast.contains(e.relatedTarget)&&!toast.matches(':hover'))schedule();});}
+}
+function setActionBusy(button,on){
+ button.disabled=on;button.classList.toggle('action-busy',on);
+ if(on)button.setAttribute('aria-busy','true');else button.removeAttribute('aria-busy');
+}
+function confirmDashboardAction(question){
+ const dialog=document.createElement('dialog');
+ if(typeof dialog.showModal!=='function')return Promise.resolve(window.confirm(question));
+ dialog.className='action-dialog';dialog.setAttribute('aria-labelledby','action-dialog-title');dialog.setAttribute('aria-describedby','action-dialog-description');
+ const heading=document.createElement('h2');heading.id='action-dialog-title';heading.textContent='Confirm action';
+ const text=document.createElement('p');text.id='action-dialog-description';text.textContent=question;
+ const form=document.createElement('form');form.method='dialog';form.className='action-dialog-buttons';
+ const cancel=document.createElement('button');cancel.type='submit';cancel.value='cancel';cancel.className='secondary';cancel.textContent='Cancel';cancel.autofocus=true;
+ const proceed=document.createElement('button');proceed.type='submit';proceed.value='confirm';proceed.className='primary';proceed.textContent='Confirm';
+ form.append(cancel,proceed);dialog.append(heading,text,form);document.body.append(dialog);
+ return new Promise(resolve=>{const previous=document.activeElement;dialog.addEventListener('close',()=>{const accepted=dialog.returnValue==='confirm';dialog.remove();if(previous?.isConnected)previous.focus();resolve(accepted);},{once:true});try{dialog.showModal();}catch(e){dialog.remove();resolve(window.confirm(question));}});
+}
+function errorMessage(text){dashboardNotice(text);}
 async function initialize(){try{const account=await api('/api/users/me');const config=roles[account?.role];if(!config)throw new Error('Unsupported account role.');byId('role').textContent=account.role;byId('welcome').textContent=`Welcome, ${account.fullName||account.username}`;byId('description').textContent=config.description;byId('username').textContent=`Signed in as ${account.username}`;for(const [title,description] of config.tiles){const tile=document.createElement('article');tile.className='tile';const heading=document.createElement('h2');heading.textContent=title;const text=document.createElement('p');text.textContent=description;tile.append(heading,text);byId('tiles').append(tile);}byId('account').hidden=false;byId('logout').disabled=false;if(account.role==='WORKER') setupWorker(account);else if(account.role==='COMPANY') setupCompany(account);else if(account.role==='ADMIN') setupAdmin(account);}catch(error){if(error.status===401||error.status===403){location.replace('/');return;}errorMessage(error.message);}finally{byId('loading').hidden=true;}}
-byId('logout').addEventListener('click',async()=>{byId('logout').disabled=true;try{await api('/api/auth/logout',{method:'POST'});location.replace('/');}catch(error){if(error.status===401){location.replace('/');return;}errorMessage(error.message);byId('logout').disabled=false;}});
+byId('logout').addEventListener('click',async()=>{setActionBusy(byId('logout'),true);try{await api('/api/auth/logout',{method:'POST'});location.replace('/');}catch(error){if(error.status===401){location.replace('/');return;}errorMessage(error.message);setActionBusy(byId('logout'),false);}});
 // Presentation-only navigation controls; existing role handlers stay unchanged.
 function setupDashboardShell(){
  const shell=document.querySelector('.app-shell'), sidebar=byId('dashboard-sidebar'), toggle=byId('sidebar-toggle'), nav=sidebar.querySelector('nav'), mobile=window.matchMedia('(max-width: 760px)');
@@ -77,9 +109,9 @@ function setupWorker(account){
  const info=(p,t)=>p.append(el('p',t,'muted'));
  const empty=(p,items,message='No records found.')=>{if(!items.length){const box=el('div',undefined,'worker-empty');box.append(el('strong',message),el('p','Records will appear here when available.','muted'));p.append(box);}};
  const status=(p,value)=>{const n=el('span',String(value??'Unknown').replaceAll('_',' '),'worker-status');n.dataset.status=value??'';p.append(n);return n;};
- function notice(t,ok=false){const n=byId('message');n.textContent=t;n.classList.toggle('success',ok);n.hidden=false;}
+ function notice(t,ok=false){dashboardNotice(t,ok);}
  function fail(e){if(e.status===401){location.replace('/');return;}notice(e.message||'Request failed.');}
- async function mutate(b,path,method,body,after,question){if(busy)return;if(question&&!confirm(question))return;busy=true;b.disabled=true;const g=generation;try{await api(path,{method,body});if(g===generation){await after();notice('Changes saved successfully.',true);}}catch(e){fail(e);}finally{busy=false;b.disabled=false;}}
+ async function mutate(b,path,method,body,after,question){if(busy||!b.isConnected)return;busy=true;const g=generation;try{if(question&&!(await confirmDashboardAction(question)))return;if(g!==generation||!b.isConnected)return;setActionBusy(b,true);await api(path,{method,body});if(g===generation){notice('Changes saved successfully.',true);await after();}}catch(e){fail(e);}finally{busy=false;if(b.classList.contains('action-busy'))setActionBusy(b,false);}}
  async function show(name){const g=++generation;byId('message').hidden=true;nav.querySelectorAll('button').forEach(b=>{b.classList.toggle('nav-active',b.textContent===name);b.setAttribute('aria-current',b.textContent===name?'page':'false');});overview.hidden=name!=='Overview';root.hidden=false;const loading=el('p','Loading section…','worker-loading');loading.setAttribute('role','status');root.replaceChildren(loading);root.setAttribute('aria-busy','true');const panel=el('div',undefined,'worker-panel');panel.dataset.section=name;try{await sections[name](panel);if(g===generation)root.replaceChildren(panel);}catch(e){if(g===generation){root.replaceChildren();fail(e);}}finally{if(g===generation)root.setAttribute('aria-busy','false');}}
  nav.replaceChildren();Object.keys(sections).forEach(name=>button(nav,name,()=>show(name)));
  byId('workspace-note').textContent='Choose a section to manage your account.';
@@ -112,9 +144,9 @@ function setupCompany(account){
  const button=(p,t,fn,primary=false)=>{const b=el('button',t,primary?'primary':'secondary');b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
  const form=p=>{const f=el('form',undefined,'worker-form');p.append(f);return f;};
  const submit=(f,t,fn)=>{const b=el('button',t,'primary');b.type='submit';f.append(b);f.addEventListener('submit',e=>{e.preventDefault();fn(b);});return b;};
- const notice=(t,ok=false)=>{const n=byId('message');n.textContent=t;n.classList.toggle('success',ok);n.hidden=false;};
+ const notice=(t,ok=false)=>{dashboardNotice(t,ok);};
  const fail=e=>{if(e.status===401){location.replace('/');return;}notice(e.message||'Request failed.');};
- async function mutate(b,path,method,body,after,question){if(busy||!b.isConnected)return;if(question&&!confirm(question))return;busy=true;b.disabled=true;const g=generation;try{await api(path,{method,body});if(g===generation){await after();notice('Changes saved successfully.',true);}}catch(e){fail(e);}finally{busy=false;b.disabled=false;}}
+ async function mutate(b,path,method,body,after,question){if(busy||!b.isConnected)return;busy=true;const g=generation;try{if(question&&!(await confirmDashboardAction(question)))return;if(g!==generation||!b.isConnected)return;setActionBusy(b,true);await api(path,{method,body});if(g===generation){notice('Changes saved successfully.',true);await after();}}catch(e){fail(e);}finally{busy=false;if(b.classList.contains('action-busy'))setActionBusy(b,false);}}
  async function show(name,renderer=sections[name]){const g=++generation;byId('message').hidden=true;nav.querySelectorAll('button').forEach(b=>{b.classList.toggle('nav-active',b.textContent===name);b.setAttribute('aria-current',b.textContent===name?'page':'false');});overview.hidden=name!=='Overview';root.hidden=false;const loading=el('p','Loading section…','company-loading');loading.setAttribute('role','status');root.replaceChildren(loading);root.setAttribute('aria-busy','true');const p=el('div',undefined,'worker-panel company-panel');p.dataset.section=name;try{await renderer(p);if(g===generation)root.replaceChildren(p);}catch(e){if(g===generation){root.replaceChildren();fail(e);}}finally{if(g===generation)root.setAttribute('aria-busy','false');}}
  nav.replaceChildren();Object.keys(sections).forEach(n=>button(nav,n,()=>show(n)));
  byId('workspace-note').textContent='Choose a section to manage your organization.';
@@ -149,10 +181,10 @@ function setupAdmin(account){
  const button=(p,t,fn,primary=false)=>{const b=el('button',t,primary?'primary':'secondary');b.type='button';b.addEventListener('click',fn);p.append(b);return b;};
  const field=(p,t,v='',type='text',opts={})=>{const l=el('label',t),i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.value=v??'';Object.assign(i,opts);l.append(i);p.append(l);return i;};
  const select=(p,t,items)=>{const l=el('label',t),s=el('select');for(const [v,label] of items){const o=el('option',label);o.value=v;s.append(o);}l.append(s);p.append(l);return s;};
- const notice=(t,ok=false)=>{const n=byId('message');n.textContent=t;n.classList.toggle('success',ok);n.hidden=false;};
+ const notice=(t,ok=false)=>{dashboardNotice(t,ok);};
  const fail=e=>{if(e.status===401){location.replace('/');return;}notice(e.message||'Request failed.');};
  async function show(name,renderer=sections[name]){const g=++generation;byId('message').hidden=true;nav.querySelectorAll('button').forEach(b=>{b.classList.toggle('nav-active',b.textContent===name);b.setAttribute('aria-current',b.textContent===name?'page':'false');});overview.hidden=name!=='Overview';root.hidden=false;const loading=el('p','Loading section…','admin-loading');loading.setAttribute('role','status');root.replaceChildren(loading);root.setAttribute('aria-busy','true');const p=el('div',undefined,'worker-panel admin-panel');p.dataset.section=name;try{await renderer(p);if(g===generation)root.replaceChildren(p);}catch(e){if(g===generation){root.replaceChildren();fail(e);}}finally{if(g===generation)root.setAttribute('aria-busy','false');}}
- async function mutate(b,path,method,body,question){if(busy||!b.isConnected)return;if(question&&!confirm(question))return;busy=true;b.disabled=true;const g=generation;try{await api(path,{method,body});if(g===generation){await show('Skills');notice('Changes saved successfully.',true);}}catch(e){if(g===generation)fail(e);}finally{busy=false;b.disabled=false;}}
+ async function mutate(b,path,method,body,question){if(busy||!b.isConnected)return;busy=true;const g=generation;try{if(question&&!(await confirmDashboardAction(question)))return;if(g!==generation||!b.isConnected)return;setActionBusy(b,true);await api(path,{method,body});if(g===generation){notice('Changes saved successfully.',true);await show('Skills');}}catch(e){if(g===generation)fail(e);}finally{busy=false;if(b.classList.contains('action-busy'))setActionBusy(b,false);}}
  function listing(p,rows,render,searchText){const toolbar=el('div',undefined,'admin-toolbar');p.append(toolbar);const q=field(toolbar,'Search records','','search',{placeholder:'Search by name or ID'});const count=el('p',undefined,'admin-results');count.setAttribute('role','status');toolbar.append(count);const area=el('div',undefined,'tiles admin-record-grid');p.append(area);function refresh(){area.replaceChildren();const term=q.value.trim().toLowerCase();const filtered=rows.filter(x=>searchText(x).toLowerCase().includes(term));count.textContent=`${filtered.length} of ${rows.length} records`;if(!filtered.length)empty(area,rows.length?'Try a different search or filter.':'There are no records in this section yet.');filtered.forEach(x=>render(area,x));}q.addEventListener('input',refresh);refresh();}
  nav.replaceChildren();Object.keys(sections).forEach(n=>button(nav,n,()=>show(n)));
  byId('workspace-note').textContent='Choose a section to administer or monitor the system.';
