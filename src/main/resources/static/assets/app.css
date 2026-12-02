@@ -152,3 +152,53 @@ html{scroll-padding-top:100px}
  .action-dialog-buttons button{min-width:0}
 }
 @media(forced-colors:active){.nav-active,.worker-status,.company-status,.admin-status,.attendance-status,.contract-status{border:1px solid currentColor}.sidebar :focus-visible,:focus-visible{outline-color:Highlight}.attendance-bar{border:1px solid CanvasText}}
+
+
+/* Step 7.8 — final shared visual consistency */
+:root{--surface:#fff;--radius:14px;--shadow:0 2px 8px #0f172a0a;--success-bg:#dcfce7;--success-fg:#166534;--warning-bg:#fef3c7;--warning-fg:#92400e;--danger-bg:#fee2e2;--danger-fg:#991b1b;--info-bg:#dbeafe;--info-fg:#1e40af}
+.sidebar nav button,.sidebar nav a{display:flex;align-items:center;gap:10px;text-align:left}
+.nav-icon{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.brand-mark{border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff26;font-weight:800;letter-spacing:-.04em}
+.topbar .page-context{letter-spacing:-.015em}
+.content h1,.form-card h2{font-weight:750;letter-spacing:-.035em}
+.content h2,.content h3{font-weight:700;overflow-wrap:anywhere}
+.tile,.form-card,.attendance-record{background:var(--surface)}
+.tile{transition:border-color .15s ease,box-shadow .15s ease}
+.tile:focus-within{border-color:#93b4f6}
+.content :is(.worker-metrics,.company-metrics,.admin-metrics) strong{font-variant-numeric:tabular-nums;line-height:1.2}
+.content .contract-facts dd{font-variant-numeric:tabular-nums}
+:where(.primary,.secondary):not(:disabled):active{box-shadow:inset 0 2px 4px #0f172a26}
+:is(.worker-status,.company-status,.admin-status,.contract-status,.attendance-status){display:inline-flex;align-items:center;gap:7px;justify-self:start;align-self:start;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:750;letter-spacing:.015em;line-height:1.5}
+:is(.contract-status,.attendance-status)::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+:is(.worker-status,.company-status,.admin-status,.contract-status,.attendance-status):is([data-status=AVAILABLE],[data-status=ACTIVE],[data-status=ACCEPTED],[data-status=OPEN],[data-status=COMPLETED],[data-status=FILLED],[data-status=PRESENT]){background:var(--success-bg);color:var(--success-fg)}
+:is(.worker-status,.company-status,.admin-status,.contract-status,.attendance-status):is([data-status=PENDING],[data-status=INVITED],[data-status=PARTIALLY_FILLED],[data-status=HALF_DAY]){background:var(--warning-bg);color:var(--warning-fg)}
+:is(.worker-status,.company-status,.admin-status,.contract-status,.attendance-status):is([data-status=REJECTED],[data-status=DECLINED],[data-status=TERMINATED],[data-status=WITHDRAWN],[data-status=CANCELLED],[data-status=ABSENT]){background:var(--danger-bg);color:var(--danger-fg)}
+:is(.worker-status,.company-status,.admin-status,.contract-status,.attendance-status)[data-status=ASSIGNED]{background:var(--info-bg);color:var(--info-fg)}
+@media(hover:hover){.tile:hover{border-color:#b9cbe2;box-shadow:0 4px 14px #0f172a0b}}
+@media(forced-colors:active){.brand-mark,.sidebar nav .nav-active{border:1px solid currentColor}.nav-icon{opacity:1}}
+
+/* Contract details: compact rows with an uninterrupted date range. */
+.content .contract-facts {
+  container-type: inline-size;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.content .contract-facts > div { grid-column: span 12; }
+.content .contract-facts > div:nth-child(5) > dd {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+@container (min-width: 540px) {
+  .content .contract-facts > div { grid-column: span 6; }
+}
+@container (min-width: 900px) {
+  .content .contract-facts > div { grid-column: span 3; }
+  .content .contract-facts > div:nth-child(5) { grid-column: span 4; }
+  .content .contract-facts > div:nth-child(6) { grid-column: span 2; }
+}
+@container (max-width: 260px) {
+  .content .contract-facts > div:nth-child(5) { padding-inline: 8px; }
+  .content .contract-facts > div:nth-child(5) > dd { font-size: 13px; }
+}
