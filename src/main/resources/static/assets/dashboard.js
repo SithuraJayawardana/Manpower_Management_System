@@ -4,6 +4,21 @@ const roles={WORKER:{description:'Manage your work opportunities and contracts.'
 function errorMessage(text){byId('message').textContent=text;byId('message').hidden=false;}
 async function initialize(){try{const account=await api('/api/users/me');const config=roles[account?.role];if(!config)throw new Error('Unsupported account role.');byId('role').textContent=account.role;byId('welcome').textContent=`Welcome, ${account.fullName||account.username}`;byId('description').textContent=config.description;byId('username').textContent=`Signed in as ${account.username}`;for(const [title,description] of config.tiles){const tile=document.createElement('article');tile.className='tile';const heading=document.createElement('h2');heading.textContent=title;const text=document.createElement('p');text.textContent=description;tile.append(heading,text);byId('tiles').append(tile);}byId('account').hidden=false;byId('logout').disabled=false;if(account.role==='WORKER') setupWorker(account);else if(account.role==='COMPANY') setupCompany(account);else if(account.role==='ADMIN') setupAdmin(account);}catch(error){if(error.status===401||error.status===403){location.replace('/');return;}errorMessage(error.message);}finally{byId('loading').hidden=true;}}
 byId('logout').addEventListener('click',async()=>{byId('logout').disabled=true;try{await api('/api/auth/logout',{method:'POST'});location.replace('/');}catch(error){if(error.status===401){location.replace('/');return;}errorMessage(error.message);byId('logout').disabled=false;}});
+// Presentation-only navigation controls; existing role handlers stay unchanged.
+function setupDashboardShell(){
+ const shell=document.querySelector('.app-shell'), sidebar=byId('dashboard-sidebar'), toggle=byId('sidebar-toggle'), nav=sidebar.querySelector('nav'), mobile=window.matchMedia('(max-width: 760px)');
+ let desktopOpen=true, mobileOpen=false;
+ function sync(){const open=mobile.matches?mobileOpen:desktopOpen;sidebar.hidden=!open;shell.classList.toggle('sidebar-collapsed',!open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Hide navigation':'Show navigation');}
+ function closeMobile(){if(mobile.matches){mobileOpen=false;sync();toggle.focus();}}
+ toggle.addEventListener('click',()=>{if(mobile.matches)mobileOpen=!mobileOpen;else desktopOpen=!desktopOpen;sync();});
+ mobile.addEventListener('change',()=>{if(sidebar.contains(document.activeElement))toggle.focus();sync();});
+ nav.addEventListener('click',e=>{if(e.target.closest('button'))closeMobile();});
+ sidebar.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(mobile.matches)mobileOpen=false;else desktopOpen=false;sync();toggle.focus();}});
+ const update=()=>{const active=nav.querySelector('[aria-current="page"]');if(active)byId('page-context').textContent=active.textContent;};
+ new MutationObserver(update).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});
+ sync();update();
+}
+setupDashboardShell();
 initialize();
 
 // Contract presentation shared across all three roles.

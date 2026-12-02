@@ -7,3 +7,40 @@
 
 /* Attendance and wage refinement */
 .attendance-bar{display:flex;min-height:14px;overflow:hidden;border-radius:8px;gap:2px;background:#e2e8f0}.attendance-bar span[data-status=PRESENT]{background:#16803d}.attendance-bar span[data-status=HALF_DAY]{background:#b7791f}.attendance-bar span[data-status=ABSENT]{background:#b83232}.attendance-history{display:grid;gap:12px}.attendance-record{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:9px;min-width:0}.attendance-record h3{margin:0;font-size:16px}.attendance-status{justify-self:start;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700;background:#e8f5ee;color:#17603a}.attendance-status[data-status=HALF_DAY]{background:#fff3d6;color:#805700}.attendance-status[data-status=ABSENT]{background:#fff0ed;color:#972b20}.attendance-record details summary{cursor:pointer;color:var(--navy);font-weight:650}.attendance-record details form{margin-top:12px}.attendance-preview{padding:12px;background:#e8f5ee;border-radius:8px;color:#17603a!important;font-weight:650}
+
+
+/* Step 7.1 — shared dashboard design foundation */
+:root{--navy:#0f172a;--blue:#2563eb;--muted:#475569;--line:#dbe3ed;color:#0f172a;background:#f1f5f9;--surface:#fff;--shadow:0 2px 8px #0f172a08;--radius:14px}
+.app-shell{grid-template-columns:252px minmax(0,1fr)}
+.app-shell.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}
+.sidebar{position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;padding:24px 16px;gap:12px;align-self:start}
+.sidebar .brand{padding:0 7px 22px;font-size:19px;letter-spacing:-.025em;white-space:nowrap}
+.brand-mark{background:var(--blue);flex-shrink:0}
+.nav-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#94a3b8;font-weight:700;padding:0 12px}
+.sidebar nav{gap:4px}
+.sidebar nav button,.sidebar nav a{display:block;width:100%;min-height:44px;border-radius:8px;padding:11px 12px;font-size:14px;color:#e2e8f0;font-weight:600}
+.sidebar nav button.nav-active,.sidebar nav a.nav-active{background:#2563eb;color:#fff;box-shadow:0 2px 6px #0002}
+.sidebar nav button:not(.nav-active):hover{background:#ffffff18}
+.sidebar>.small{margin:auto 8px 0;padding-top:18px;border-top:1px solid #ffffff26;color:#94a3b8}
+.topbar{min-height:72px;padding:12px clamp(16px,3vw,40px);position:sticky;top:0;z-index:10;box-shadow:var(--shadow)}
+.topbar-start,.topbar-end{display:flex;align-items:center;gap:12px;min-width:0}
+.menu-toggle{display:grid;place-items:center;width:44px;height:44px;padding:0;flex-shrink:0}
+.page-context{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.role-tag{background:#dbeafe;color:#1e40af;border-radius:999px;padding:6px 12px;letter-spacing:.04em}
+.content{max-width:1440px;padding:clamp(20px,3vw,40px)}
+.content h1{font-size:clamp(26px,3vw,36px);margin:8px 0 12px;line-height:1.2;overflow-wrap:anywhere}
+.content h2{letter-spacing:-.02em;line-height:1.35}
+#account>.small{color:var(--muted)}
+#account>h2{margin-top:30px;font-size:21px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.tile{border-radius:var(--radius);box-shadow:var(--shadow);min-width:0;padding:22px;overflow-wrap:anywhere}
+.tile h2{font-size:16px;color:#334155}
+.tile>strong{font-size:30px;letter-spacing:-.03em;color:#0f172a}
+.worker-panel{gap:18px}.worker-card{gap:14px}.worker-card .worker-card{background:#f8fafc}
+.worker-form{gap:16px}input,textarea,select{border-color:#94a3b8;border-radius:8px;min-height:44px;color:#0f172a;max-width:100%}
+.primary,.secondary{min-height:44px;border-radius:8px;font-size:14px;transition:background-color .15s,border-color .15s}
+.primary:not(:disabled):hover{background:#1d4ed8}.secondary:not(:disabled):hover{background:#eff6ff;border-color:#93c5fd}
+.contract-facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+.skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-160%);background:white;color:#1d4ed8;padding:12px;border-radius:8px}.skip-link:focus{transform:none}
+@media(max-width:760px){.app-shell,.app-shell.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}.sidebar{position:static;height:auto;max-height:none;padding:16px;gap:8px}.sidebar .brand{padding-bottom:8px}.sidebar>.small{margin-top:8px}.topbar{position:static;gap:8px;min-height:64px;padding:10px 14px}.topbar-start,.topbar-end{gap:8px}.topbar-end .secondary{padding:8px 12px}.content{padding:20px 14px}.tile{padding:18px}.role-tag{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
