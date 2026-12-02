@@ -114,3 +114,41 @@ button.action-busy{display:inline-flex;align-items:center;justify-content:center
 .action-dialog{width:min(450px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #cbd5e1;border-radius:16px;padding:24px;color:#0f172a;background:white;box-shadow:0 20px 60px #0f172a40}.action-dialog::backdrop{background:#0f172a99}.action-dialog h2{margin:0 0 12px;font-size:21px}.action-dialog p{margin:0 0 24px;color:#475569;line-height:1.6;overflow-wrap:anywhere}.action-dialog-buttons{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}.action-dialog-buttons button{width:auto;min-width:90px}.action-dialog button:focus-visible,.dashboard-toast button:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
 @media(max-width:480px){.dashboard-toasts{inset:auto 12px 12px 12px;width:auto}.action-dialog{padding:18px}.action-dialog-buttons button{flex:1}}
 @media(prefers-reduced-motion:reduce){button.action-busy::before,#loading[role=status]::before{animation:none}}
+
+/* Step 7.7 — responsive sizing and accessible interaction across all roles */
+.main,.content,.worker-panel,.worker-form,.worker-card,.form-panel,.form-card,.auth-layout>section,.topbar-start,.topbar-end{min-width:0}
+.worker-panel>*,.worker-form>*,.tiles>*,.contract-facts>*,.attendance-history>*{min-width:0;max-width:100%}
+label,legend,button,summary,.page-context,.role-tag,.brand,.message,.tile,.form-card{overflow-wrap:anywhere}
+button{white-space:normal;max-width:100%}
+:where(input,select,textarea){min-width:0}
+:where(.content,.form-card) a{text-underline-offset:3px}
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
+.sidebar :focus-visible,.brand-panel :focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+main:focus-visible,.form-card:focus-visible{outline:3px solid #1d4ed8;outline-offset:-3px}
+html{scroll-padding-top:100px}
+.attendance-record summary{min-height:44px;padding-block:10px}
+.dashboard-toast .toast-close{width:44px;height:44px;min-height:44px}
+.worker-status,.company-status,.admin-status,.contract-status,.attendance-status{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:900px){.auth-page .form-card{min-width:0}.auth-page .brand{flex-wrap:wrap}}
+@media(max-width:760px){
+ html{scroll-padding-top:16px}
+ .sidebar{max-height:65vh;max-height:65dvh;overflow:auto;overscroll-behavior:contain}
+ .topbar-start{flex:1 1 150px}.topbar-end{flex:0 1 auto;flex-wrap:wrap}
+ .content input,.content select,.content textarea,.auth-page input,.auth-page select,.auth-page textarea{font-size:16px}
+ .worker-card .worker-card{padding:14px}
+ .content .company-actions{align-items:stretch}
+ .content .company-actions button{min-height:44px;max-width:100%}
+ .dashboard-toasts{bottom:max(12px,env(safe-area-inset-bottom));max-height:50vh;max-height:50dvh}
+}
+@media(max-width:480px){
+ .content{padding:16px 12px}.tile{padding:15px}.worker-card .worker-card{padding:12px}
+ .topbar{padding:10px 12px}.topbar-start,.topbar-end{flex:1 1 100%;justify-content:space-between}
+ .topbar-start{justify-content:flex-start}.topbar-end #logout{flex-shrink:0}
+ .auth-page .form-panel{padding:18px 12px 32px}.auth-page .form-card{padding:18px}
+ .auth-page .brand-panel{padding:22px 18px}.auth-page .brand-panel h1{font-size:27px}
+ .content .contract-facts{grid-template-columns:minmax(0,1fr)}
+ .worker-workspace .worker-metrics,.company-workspace .company-metrics,.admin-workspace .admin-metrics{grid-template-columns:minmax(0,1fr)}
+ .content .company-actions button{flex:1 1 100%}
+ .action-dialog-buttons button{min-width:0}
+}
+@media(forced-colors:active){.nav-active,.worker-status,.company-status,.admin-status,.attendance-status,.contract-status{border:1px solid currentColor}.sidebar :focus-visible,:focus-visible{outline-color:Highlight}.attendance-bar{border:1px solid CanvasText}}

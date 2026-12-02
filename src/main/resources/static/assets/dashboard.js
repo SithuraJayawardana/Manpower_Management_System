@@ -41,12 +41,12 @@ function setupDashboardShell(){
  const shell=document.querySelector('.app-shell'), sidebar=byId('dashboard-sidebar'), toggle=byId('sidebar-toggle'), nav=sidebar.querySelector('nav'), mobile=window.matchMedia('(max-width: 760px)');
  let desktopOpen=true, mobileOpen=false;
  function sync(){const open=mobile.matches?mobileOpen:desktopOpen;sidebar.hidden=!open;shell.classList.toggle('sidebar-collapsed',!open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Hide navigation':'Show navigation');}
- function closeMobile(){if(mobile.matches){mobileOpen=false;sync();toggle.focus();}}
- toggle.addEventListener('click',()=>{if(mobile.matches)mobileOpen=!mobileOpen;else desktopOpen=!desktopOpen;sync();});
+ function closeMobile(){if(mobile.matches){mobileOpen=false;sync();byId('main-content').focus();window.scrollTo(0,0);}}
+ toggle.addEventListener('click',()=>{if(mobile.matches)mobileOpen=!mobileOpen;else desktopOpen=!desktopOpen;sync();if(mobile.matches&&mobileOpen)nav.querySelector('[aria-current="page"],button,a')?.focus();});
  mobile.addEventListener('change',()=>{if(sidebar.contains(document.activeElement))toggle.focus();sync();});
  nav.addEventListener('click',e=>{if(e.target.closest('button'))closeMobile();});
  sidebar.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(mobile.matches)mobileOpen=false;else desktopOpen=false;sync();toggle.focus();}});
- const update=()=>{const active=nav.querySelector('[aria-current="page"]');if(active)byId('page-context').textContent=active.textContent;};
+ const update=()=>{const active=nav.querySelector('[aria-current="page"]');if(active){byId('page-context').textContent=active.textContent;document.title=active.textContent+' | Manpower Management System';}};
  new MutationObserver(update).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current']});
  sync();update();
 }
