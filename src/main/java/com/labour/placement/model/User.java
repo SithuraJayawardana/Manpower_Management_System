@@ -27,7 +27,7 @@ public class User {
     private String fullName;
 
     @Column(name = "role", nullable = false, length = 20)
-    private String role = "OPERATOR"; // ADMIN, OPERATOR, RECRUITER
+    private String role; // ADMIN, WORKER, COMPANY
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
