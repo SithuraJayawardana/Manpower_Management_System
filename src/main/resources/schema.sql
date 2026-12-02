@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS requisitions (
     organization_id BIGINT NOT NULL,
     skill_id BIGINT NOT NULL,
     required_count INT NOT NULL,
+    offered_daily_rate DECIMAL(10, 2),
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'OPEN', -- OPEN, PARTIALLY_FILLED, FULFILLED, CANCELLED
