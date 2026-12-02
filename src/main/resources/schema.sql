@@ -12,7 +12,9 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(100) NOT NULL,
     role VARCHAR(20) NOT NULL, -- ADMIN, CLIENT, LABOURER
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 2. Client Organizations Table
 CREATE TABLE IF NOT EXISTS client_organizations (
@@ -25,7 +27,9 @@ CREATE TABLE IF NOT EXISTS client_organizations (
     phone VARCHAR(20) NOT NULL,
     address TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Skills Catalog Table
 CREATE TABLE IF NOT EXISTS skills (
@@ -34,7 +38,9 @@ CREATE TABLE IF NOT EXISTS skills (
     category VARCHAR(50),
     description VARCHAR(255),
     standard_daily_rate DECIMAL(10, 2) NOT NULL DEFAULT 0.00
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Labourers Table
 CREATE TABLE IF NOT EXISTS labourers (
@@ -47,7 +53,9 @@ CREATE TABLE IF NOT EXISTS labourers (
     address TEXT,
     status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE', -- AVAILABLE, ASSIGNED, INACTIVE
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Labourer Skills Bridge Table (Resolves M:N relationship to satisfy 3NF)
 CREATE TABLE IF NOT EXISTS labourer_skills (
@@ -57,7 +65,9 @@ CREATE TABLE IF NOT EXISTS labourer_skills (
     PRIMARY KEY (labourer_id, skill_id),
     CONSTRAINT fk_ls_labourer FOREIGN KEY (labourer_id) REFERENCES labourers(id) ON DELETE CASCADE,
     CONSTRAINT fk_ls_skill FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE RESTRICT
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Requisitions Table (Manpower Requests from Client Organizations)
 CREATE TABLE IF NOT EXISTS requisitions (
@@ -73,7 +83,9 @@ CREATE TABLE IF NOT EXISTS requisitions (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_req_org FOREIGN KEY (organization_id) REFERENCES client_organizations(id) ON DELETE RESTRICT,
     CONSTRAINT fk_req_skill FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE RESTRICT
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 7. Placements Table (Assigning a Labourer to fulfill a Requisition)
 CREATE TABLE IF NOT EXISTS placements (
@@ -87,7 +99,9 @@ CREATE TABLE IF NOT EXISTS placements (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_placement_req FOREIGN KEY (requisition_id) REFERENCES requisitions(id) ON DELETE RESTRICT,
     CONSTRAINT fk_placement_labourer FOREIGN KEY (labourer_id) REFERENCES labourers(id) ON DELETE RESTRICT
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 8. Attendance Logs Table (Tracking Daily Work & Billing per Placement)
 CREATE TABLE IF NOT EXISTS attendance_logs (
@@ -100,7 +114,9 @@ CREATE TABLE IF NOT EXISTS attendance_logs (
     logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_att_placement FOREIGN KEY (placement_id) REFERENCES placements(id) ON DELETE CASCADE,
     CONSTRAINT uq_placement_date UNIQUE (placement_id, work_date)
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
 
 -- 9. Job Applications (one application per job and worker)
 CREATE TABLE IF NOT EXISTS applications (
@@ -115,4 +131,6 @@ CREATE TABLE IF NOT EXISTS applications (
     CONSTRAINT uq_application_job_worker UNIQUE (requisition_id,labourer_id),
     CONSTRAINT fk_application_job FOREIGN KEY (requisition_id) REFERENCES requisitions(id),
     CONSTRAINT fk_application_worker FOREIGN KEY (labourer_id) REFERENCES labourers(id)
-);
+)ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
