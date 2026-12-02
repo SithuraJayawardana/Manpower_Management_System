@@ -29,6 +29,12 @@ public class Requisition {
     @JoinColumn(name = "skill_id", nullable = false)
     private Skill skill;
 
+    @Column(name = "offered_daily_rate", precision = 10, scale = 2)
+    private java.math.BigDecimal offeredDailyRate;
+
+    public java.math.BigDecimal getOfferedDailyRate() { return offeredDailyRate; }
+    public void setOfferedDailyRate(java.math.BigDecimal value) { this.offeredDailyRate = value; }
+
     @Column(name = "required_count", nullable = false)
     private Integer requiredCount;
 
