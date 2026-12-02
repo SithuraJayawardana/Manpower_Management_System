@@ -6,5 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ClientOrganizationRepository extends JpaRepository<ClientOrganization, Long> {
-    // TODO: Define custom query methods once Entity attributes are set.
+    java.util.Optional<ClientOrganization> findByUser_Username(String username);
+    boolean existsByEmailAndIdNot(String email, Long id);
 }

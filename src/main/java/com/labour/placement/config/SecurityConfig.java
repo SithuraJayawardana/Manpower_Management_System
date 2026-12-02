@@ -43,6 +43,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,"/api/users/me").authenticated()
                 .requestMatchers("/api/workers/me","/api/workers/me/**").hasRole("WORKER")
                 .requestMatchers(HttpMethod.GET,"/api/workers","/api/workers/*").hasAnyRole("COMPANY","ADMIN")
+                .requestMatchers("/api/companies/me").hasRole("COMPANY")
                 .anyRequest().denyAll())
             .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->res.sendError(401)))
             .logout(l->l.logoutUrl("/api/auth/logout").logoutSuccessHandler((req,res,auth)->res.setStatus(204)).deleteCookies("JSESSIONID"));
