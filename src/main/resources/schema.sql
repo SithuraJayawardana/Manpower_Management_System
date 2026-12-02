@@ -101,3 +101,17 @@ CREATE TABLE IF NOT EXISTS attendance_logs (
     CONSTRAINT fk_att_placement FOREIGN KEY (placement_id) REFERENCES placements(id) ON DELETE CASCADE,
     CONSTRAINT uq_placement_date UNIQUE (placement_id, work_date)
 );
+
+-- 9. Job Applications (one application per job and worker)
+CREATE TABLE IF NOT EXISTS applications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    requisition_id BIGINT NOT NULL,
+    labourer_id BIGINT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    message VARCHAR(500),
+    created_at DATETIME NOT NULL,
+    decided_at DATETIME,
+    CONSTRAINT uq_application_job_worker UNIQUE (requisition_id,labourer_id),
+    CONSTRAINT fk_application_job FOREIGN KEY (requisition_id) REFERENCES requisitions(id),
+    CONSTRAINT fk_application_worker FOREIGN KEY (labourer_id) REFERENCES labourers(id)
+);
