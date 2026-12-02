@@ -1,10 +1,10 @@
 package com.labour.placement.repository;
-
 import com.labour.placement.model.AttendanceLog;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
-@Repository
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 public interface AttendanceLogRepository extends JpaRepository<AttendanceLog, Long> {
-    // TODO: Define custom query methods once Entity attributes are set.
+    List<AttendanceLog> findByPlacement_IdOrderByWorkDateAsc(Long placementId);
+    Optional<AttendanceLog> findByPlacement_IdAndWorkDate(Long placementId, LocalDate workDate);
 }
