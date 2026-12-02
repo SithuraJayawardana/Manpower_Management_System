@@ -6,6 +6,10 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PlacementRepository extends JpaRepository<Placement, Long> {
+    java.util.List<Placement> findByLabourer_User_UsernameOrderByIdDesc(String username);
+    java.util.List<Placement> findByRequisition_Organization_User_UsernameOrderByIdDesc(String username);
+    @org.springframework.data.jpa.repository.Query("select p.requisition.id from Placement p where p.id=:id")
+    java.util.Optional<Long> jobId(@org.springframework.data.repository.query.Param("id") Long id);
     long countByRequisition_IdAndStatus(Long jobId,String status);
     boolean existsByRequisition_Id(Long requisitionId);
     boolean existsByLabourer_Id(Long labourerId);
