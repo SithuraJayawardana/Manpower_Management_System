@@ -108,6 +108,7 @@ CREATE TABLE IF NOT EXISTS applications (
     requisition_id BIGINT NOT NULL,
     labourer_id BIGINT NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    source VARCHAR(20) NOT NULL DEFAULT 'WORKER',
     message VARCHAR(500),
     created_at DATETIME NOT NULL,
     decided_at DATETIME,
