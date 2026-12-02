@@ -44,3 +44,42 @@
 .skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-160%);background:white;color:#1d4ed8;padding:12px;border-radius:8px}.skip-link:focus{transform:none}
 @media(max-width:760px){.app-shell,.app-shell.sidebar-collapsed{grid-template-columns:minmax(0,1fr)}.sidebar{position:static;height:auto;max-height:none;padding:16px;gap:8px}.sidebar .brand{padding-bottom:8px}.sidebar>.small{margin-top:8px}.topbar{position:static;gap:8px;min-height:64px;padding:10px 14px}.topbar-start,.topbar-end{gap:8px}.topbar-end .secondary{padding:8px 12px}.content{padding:20px 14px}.tile{padding:18px}.role-tag{padding:5px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Step 7.2 — authentication screens, scoped to auth pages */
+.auth-page .auth-layout{min-height:100vh;min-height:100dvh;grid-template-columns:minmax(0,42%) minmax(0,1fr)}
+.auth-page .brand-panel{position:sticky;top:0;min-height:100vh;min-height:100dvh;align-self:start;justify-content:center;gap:20px;background:radial-gradient(ellipse at 95% 15%,#1e3a8a 0%,transparent 55%),#0f172a;padding:clamp(28px,5vw,80px)}
+.auth-page .brand{margin-bottom:clamp(16px,5vh,64px);font-size:18px;letter-spacing:-.02em}
+.auth-page .brand-panel p{margin:0;line-height:1.7}
+.auth-benefits{display:grid;gap:12px;border-top:1px solid #ffffff30;padding-top:24px;margin-top:12px;color:#dbeafe;font-size:14px}
+.auth-page .auth-brand-footer{font-size:12px;color:#a9b9d0;margin-top:24px!important}
+.auth-page .form-panel{padding:clamp(20px,5vw,72px);background:#f1f5f9}
+.auth-page .form-card{width:min(100%,540px);padding:clamp(22px,4vw,44px);border-radius:20px;box-shadow:0 18px 50px #0f172a0c}
+.auth-page .form-card h2{font-size:clamp(26px,3vw,34px);line-height:1.2;margin:10px 0}
+.auth-page .form-card>.muted{margin:0;font-size:14px}
+.auth-page .form-card form{gap:18px}
+.auth-page input,.auth-page select,.auth-page textarea{background:#fff;min-height:48px}
+.auth-page .primary{min-height:48px;display:flex;align-items:center;justify-content:center;gap:10px}
+.auth-page .form-footer{border-top:1px solid var(--line);padding-top:20px;margin-bottom:0}
+.auth-page .form-footer a{font-weight:650;text-underline-offset:3px}
+.auth-password-field{display:grid;gap:6px;min-width:0}
+.password-control{display:flex;align-items:stretch;gap:8px;min-width:0}
+.password-control input{flex:1;min-width:0}
+.password-toggle{border:1px solid #94a3b8;border-radius:8px;background:#f8fafc;color:#1e40af;font-size:13px;font-weight:650;min-width:64px;padding:0 10px}
+.password-toggle:hover{background:#dbeafe}
+.auth-page fieldset{border-top:1px solid var(--line);padding-top:12px}
+.auth-page legend{font-size:13px;font-weight:750;color:#475569;padding:0 8px 0 0}
+.auth-page .message{border:1px solid #fecaca;line-height:1.6}
+.auth-page .message.success{border-color:#bbf7d0}
+.auth-busy::before{content:'';width:16px;height:16px;border:2px solid #ffffff70;border-top-color:white;border-radius:50%;animation:auth-spin .8s linear infinite}
+@keyframes auth-spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.auth-page .auth-layout{grid-template-columns:minmax(0,1fr)}.auth-page .brand-panel{position:static;min-height:0;padding:28px 22px;gap:12px}.auth-page .brand{margin-bottom:10px}.auth-page .brand-panel h1{font-size:clamp(26px,5vw,36px)}.auth-benefits,.auth-page .auth-brand-footer{display:none}.auth-page .form-panel{padding:24px 14px 40px}}
+
+/* Step 7.3 — worker workspace only */
+.worker-workspace #account{background:linear-gradient(125deg,#fff,#eff6ff);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:var(--shadow)}
+.worker-workspace #account .tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:#fff}.worker-workspace #account .tile button{margin-top:auto;width:100%}
+.worker-workspace #account .tile p{flex:1}.worker-workspace .worker-section-title{margin:0;font-size:20px}.worker-workspace .worker-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}.worker-workspace .worker-metrics .tile{border-top:3px solid #2563eb;padding:18px;grid-template-rows:auto 1fr auto}.worker-workspace .worker-metrics button{width:100%;font-size:13px;margin:0}.worker-workspace .worker-metric-value{font-size:32px;line-height:1.2}
+.worker-workspace .worker-status{display:inline-flex;align-items:center;gap:7px;justify-self:start;align-self:start;padding:5px 10px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:12px;font-weight:750;letter-spacing:.025em;max-width:100%;overflow-wrap:anywhere}.worker-workspace .worker-status::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.worker-workspace .worker-status:is([data-status=AVAILABLE],[data-status=ACTIVE],[data-status=ACCEPTED],[data-status=OPEN],[data-status=COMPLETED]){background:#dcfce7;color:#166534}.worker-workspace .worker-status:is([data-status=PENDING],[data-status=INVITED]){background:#fef3c7;color:#92400e}.worker-workspace .worker-status:is([data-status=ASSIGNED]){background:#dbeafe;color:#1e40af}.worker-workspace .worker-status:is([data-status=REJECTED],[data-status=DECLINED],[data-status=TERMINATED],[data-status=WITHDRAWN]){background:#fee2e2;color:#991b1b}
+.worker-workspace .worker-panel>h1{margin-bottom:0}.worker-workspace .worker-panel[data-section='My profile']{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.worker-workspace .worker-panel[data-section='My profile']>h1{grid-column:1/-1}.worker-workspace .worker-skill-row{border:1px solid var(--line);border-radius:10px;padding:12px;background:#f8fafc}.worker-workspace .worker-skill-detail{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}.worker-workspace .worker-skill-name{font-weight:650}.worker-workspace .worker-skill-category{font-size:12px;background:#e0e7ff;color:#3730a3;padding:4px 9px;border-radius:999px}
+.worker-workspace .worker-job-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}.worker-workspace .worker-job-card{border-top:3px solid #2563eb}.worker-workspace .worker-job-card h2{font-size:19px}.worker-workspace .worker-job-rate{background:#eff6ff;padding:12px;border-radius:9px;color:#1e40af}.worker-workspace .worker-job-rate strong{font-size:22px}.worker-workspace .worker-job-rate span{font-size:13px}.worker-workspace .worker-results{margin:0;color:var(--muted);font-weight:650;font-size:14px}.worker-workspace .worker-action-note{padding:10px 12px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:13px}.worker-workspace .worker-job-card>button{width:100%}
+.worker-workspace .worker-empty{grid-column:1/-1;border:1px dashed #94a3b8;border-radius:12px;padding:24px;text-align:center;background:#f8fafc;display:grid;gap:6px}.worker-workspace .worker-empty strong{font-size:16px}.worker-workspace .worker-empty p{margin:0;font-size:14px}.worker-workspace .worker-loading{display:flex;align-items:center;gap:10px;color:var(--muted);padding:16px}.worker-workspace .worker-loading::before{content:'';width:18px;height:18px;border:2px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:auth-spin .8s linear infinite}.worker-workspace .worker-earned{display:grid;gap:8px;background:#ecfdf5;border:1px solid #bbf7d0;border-radius:12px;padding:18px;color:#166534}.worker-workspace .worker-earned strong{font-size:clamp(20px,3vw,28px)}.worker-workspace .attendance-record{background:#f8fafc}.worker-workspace .contract-facts div{background:#f8fafc}
+@media(max-width:760px){.worker-workspace .worker-panel[data-section='My profile']{grid-template-columns:minmax(0,1fr)}.worker-workspace .company-actions button{flex:1 1 140px}.worker-workspace .worker-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}}
