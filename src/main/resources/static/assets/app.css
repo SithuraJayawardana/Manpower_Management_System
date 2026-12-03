@@ -202,3 +202,16 @@ html{scroll-padding-top:100px}
   .content .contract-facts > div:nth-child(5) { padding-inline: 8px; }
   .content .contract-facts > div:nth-child(5) > dd { font-size: 13px; }
 }
+
+/* Profile navigation beside Sign out; shared contract layout retained. */
+.profile-navigation:empty { display: none; }
+.profile-navigation { display: flex; min-width: 0; }
+.profile-navigation button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; white-space: nowrap; }
+.profile-navigation button.nav-active { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+@media (max-width: 480px) {
+  .topbar-end { justify-content: flex-end; gap: 8px; }
+  .topbar-end .role-tag { margin-right: auto; }
+  .profile-navigation button { font-size: 13px; padding-inline: 10px; gap: 5px; }
+  .profile-navigation .nav-icon { width: 16px; height: 16px; flex-basis: 16px; }
+}
+@media (forced-colors: active) { .profile-navigation button.nav-active { border: 2px solid Highlight; } }
