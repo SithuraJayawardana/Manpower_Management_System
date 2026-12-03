@@ -25,7 +25,7 @@ public class ApplicationService {
         if(!List.of("OPEN","PARTIALLY_FILLED").contains(job.getStatus()) || job.getStartDate().isBefore(LocalDate.now(ZoneId.of("Asia/Colombo"))))throw error(HttpStatus.CONFLICT,"Job is not accepting applications");
         if(w.getUser()==null || !"AVAILABLE".equals(w.getStatus()) || placements.existsByLabourer_IdAndStatus(w.getId(),"ACTIVE"))throw error(HttpStatus.CONFLICT,"Worker is not available");
         if(w.getSkills().stream().noneMatch(s->s.getId().equals(job.getSkill().getId())))throw error(HttpStatus.CONFLICT,"Required skill missing");
-        if(placements.countByRequisition_IdAndStatus(job.getId(),"ACTIVE")>=job.getRequiredCount())throw error(HttpStatus.CONFLICT,"Job is full");
+        if(placements.countFulfilledVacancies(job.getId())>=job.getRequiredCount())throw error(HttpStatus.CONFLICT,"Job is full");
     }
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public ApplicationResponse apply(String name,Long id,ApplicationRequest r){
         Requisition j=lockJob(id); Labourer w=workers.lockByUsername(name).orElseThrow(()->error(HttpStatus.NOT_FOUND,"Worker not found"));
@@ -41,7 +41,7 @@ public class ApplicationService {
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED) public ApplicationResponse reject(String name,Long id){JobApplication a=lockedApplication(id);owner(name,a.getRequisition());pending(a);a.decide("REJECTED");return ApplicationResponse.from(a);}
     public List<WorkerSummary> candidates(String name,Long id){
         Requisition j=jobs.findById(id).orElseThrow(()->error(HttpStatus.NOT_FOUND,"Job not found")); owner(name,j);
-        if(!List.of("OPEN","PARTIALLY_FILLED").contains(j.getStatus()) || j.getStartDate().isBefore(LocalDate.now(ZoneId.of("Asia/Colombo"))) || placements.countByRequisition_IdAndStatus(id,"ACTIVE")>=j.getRequiredCount()) return List.of();
+        if(!List.of("OPEN","PARTIALLY_FILLED").contains(j.getStatus()) || j.getStartDate().isBefore(LocalDate.now(ZoneId.of("Asia/Colombo"))) || placements.countFulfilledVacancies(id)>=j.getRequiredCount()) return List.of();
         return workers.search("AVAILABLE",j.getSkill().getId()).stream()
             .filter(w->!placements.existsByLabourer_IdAndStatus(w.getId(),"ACTIVE"))
             .filter(w->!applications.existsByRequisition_IdAndLabourer_Id(id,w.getId()))
@@ -76,7 +76,7 @@ public class ApplicationService {
         if(j.getOfferedDailyRate()==null || j.getOfferedDailyRate().signum()<=0)throw error(HttpStatus.CONFLICT,"Job wage missing");
         placements.saveAndFlush(new Placement(j,w,j.getStartDate(),j.getEndDate(),j.getOfferedDailyRate(),"ACTIVE"));
         w.setStatus("ASSIGNED"); a.decide("ACCEPTED");
-        long count=placements.countByRequisition_IdAndStatus(j.getId(),"ACTIVE");
+        long count=placements.countFulfilledVacancies(j.getId());
         j.setStatus(count>=j.getRequiredCount()?"FULFILLED":"PARTIALLY_FILLED");
         if("FULFILLED".equals(j.getStatus()))for(JobApplication other:applications.findByRequisition_IdOrderByIdDesc(j.getId())){if("PENDING".equals(other.getStatus()))other.decide("REJECTED"); else if("INVITED".equals(other.getStatus()))other.decide("CANCELLED");}
         return ApplicationResponse.from(a);

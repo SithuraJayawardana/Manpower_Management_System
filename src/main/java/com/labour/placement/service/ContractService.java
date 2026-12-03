@@ -93,8 +93,7 @@ public class ContractService {
             worker.setStatus("AVAILABLE");
         // Completed contracts count as fulfilled work; terminated contracts do not.
         // Existing recruitment rejects jobs whose start date is already past.
-        long filled = placements.countByRequisition_IdAndStatus(jobId, "ACTIVE")
-                    + placements.countByRequisition_IdAndStatus(jobId, "COMPLETED");
+        long filled = placements.countFulfilledVacancies(jobId);
         if (!"CANCELLED".equals(job.getStatus())) {
             job.setStatus(filled >= job.getRequiredCount() ? "FULFILLED" : filled > 0 ? "PARTIALLY_FILLED" : "OPEN");
         }
