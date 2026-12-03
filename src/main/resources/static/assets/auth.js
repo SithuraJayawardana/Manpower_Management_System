@@ -39,15 +39,38 @@ if(registerForm){
   const company=document.getElementById('company-fields');
   const update=()=>{const isWorker=type.value==='worker';worker.hidden=worker.disabled=!isWorker;company.hidden=company.disabled=isWorker;};
   type.addEventListener('change',update);update();
+  let registrationCompleted=false;
+  function resetRegistration(){
+    registerForm.reset();
+    update();
+    registerForm.querySelectorAll('.password-toggle').forEach(button=>{
+      const input=document.getElementById(button.getAttribute('aria-controls'));
+      input.type='password';
+      button.textContent='Show';
+      button.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-label',input.name==='confirmPassword'?'Show confirmation password':'Show password');
+    });
+    message.hidden=true;
+    busy(registerForm,false);
+  }
+  // Clear a completed form if restored from the browser's back/forward cache.
+  window.addEventListener('pageshow',()=>{
+    if(registrationCompleted) resetRegistration();
+  });
   registerForm.addEventListener('submit',async event=>{
-    event.preventDefault();message.hidden=true;
+    event.preventDefault();message.hidden=true;registrationCompleted=false;
     const data=Object.fromEntries(new FormData(registerForm));
     const {accountType,password,confirmPassword,...fields}=data;
     if(password!==confirmPassword){showMessage('Passwords do not match.');return;}
     if(new TextEncoder().encode(password).length>72){showMessage('Password exceeds 72 UTF-8 bytes.');return;}
     const payload=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.trim()]));payload.password=password;
     busy(registerForm,true);
-    try{await api(`/api/auth/register/${accountType}`,{method:'POST',body:payload});location.replace('/?registered=1');}
+    try{
+      await api(`/api/auth/register/${accountType}`,{method:'POST',body:payload});
+      registrationCompleted=true;
+      resetRegistration();
+      location.replace('/?registered=1');
+    }
     catch(error){showMessage(error.message);busy(registerForm,false);}
   });
 }
