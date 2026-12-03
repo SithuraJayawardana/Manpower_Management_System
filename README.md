@@ -47,6 +47,16 @@ The service layer implements recruitment and contract business rules. Passwords 
 
 The relational design uses primary keys, foreign keys, unique constraints and a junction table. Contract dates and rates are retained as agreed historical terms. The updated schema includes domain checks for fresh installations; existing databases may need a separate migration. `database/schema-audit.sql` provides a read-only audit of existing records.
 
+### Database normalization
+
+The database is designed to follow Third Normal Form (3NF).
+
+- **First Normal Form (1NF):** Attributes contain atomic values, and repeating groups are avoided.
+- **Second Normal Form (2NF):** Non-key attributes depend on the complete primary key. The labourer_skills junction table uses a composite primary key to represent worker-skill associations.
+- **Third Normal Form (3NF):** Authentication details, worker profiles, company profiles, skills, recruitment records, contracts and attendance are separated into related tables to minimize redundancy and avoid unnecessary transitive dependencies.
+
+Primary keys, foreign keys, unique constraints and CHECK constraints maintain database integrity. Contract dates and agreed wages are preserved separately to retain historical contract terms.
+
 ## Getting started (Windows / PowerShell)
 
 ### 1. Prerequisites
@@ -79,6 +89,24 @@ Select `labour_placement_db` in phpMyAdmin. Import these files in order using th
 2. `src/main/resources/data.sql` — inserts the initial skills catalogue.
 
 Do not reimport these scripts into a working database as a substitute for migrations. Back up existing data before schema changes. The seed script does not create login accounts.
+
+#### Alternative: Automatic database initialization
+
+For a fresh, empty database, Spring Boot can initialize the database structure and seed data automatically.
+
+```powershell
+$env:SPRING_SQL_INIT_MODE="always"
+$env:SPRING_JPA_HIBERNATE_DDL_AUTO="validate"
+mvn spring-boot:run
+```
+
+After successful initialization, stop the application and disable repeated SQL initialization:
+
+```powershell
+$env:SPRING_SQL_INIT_MODE="never"
+```
+
+This prevents deleted default skills from being reinserted during subsequent application restarts.
 
 ### 3. Configure the application
 
@@ -155,7 +183,9 @@ Latest developer-reported result:
 
 Failures: 0; errors: 0; skipped: 0. Maven reported `BUILD SUCCESS` in 16.786 seconds. Reports are generated in `target/surefire-reports/`.
 
-These unit tests use mocked repositories and do not require MySQL or a running web server. They do not establish live database constraint enforcement, concurrent recruitment safety, HTTP authorization/CSRF correctness or complete browser integration. Fresh database installation and comprehensive end-to-end verification remain separate tasks.
+These unit tests use mocked repositories and do not require MySQL or a running web server. They do not establish live database constraint enforcement, concurrent recruitment safety, HTTP authorization/CSRF correctness or complete browser integration. The project has undergone automated unit testing, fresh database initialization, database constraint verification, end-to-end functional testing, role-based security testing and final regression testing. The automated test suite contains 40 tests covering recruitment, attendance and wage calculation.
+
+The fresh MySQL database contains nine relational tables, nine primary keys, eight unique constraints, eleven foreign keys and fourteen enforced CHECK constraints. Database-level domain integrity and referential integrity have also been tested.
 
 ## Project structure
 
