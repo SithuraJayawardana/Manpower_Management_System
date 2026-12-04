@@ -75,54 +75,48 @@ git clone https://github.com/SithuraJayawardana/Manpower_Management_System.git
 cd Manpower_Management_System
 ```
 
-### 2. Initialize a new database
+### 2. Configure MySQL
 
-Start MySQL and open phpMyAdmin. For a **fresh installation only**, create an empty database:
+Start MySQL (for example, through WAMP Server). The default connection uses `localhost:3306`, database `labour_placement_db`, username `root` and an empty password for local WAMP compatibility.
 
-```sql
-CREATE DATABASE labour_placement_db CHARACTER SET utf8mb4;
+The datasource configuration in `src/main/resources/application.properties` should be:
+
+```properties
+spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/labour_placement_db?useSSL=false&createDatabaseIfNotExist=true}
+spring.datasource.username=${DB_USERNAME:root}
+spring.datasource.password=${DB_PASSWORD:}
+spring.jpa.hibernate.ddl-auto=validate
+spring.sql.init.mode=never
 ```
 
-Select `labour_placement_db` in phpMyAdmin. Import these files in order using the Import tab:
+The `createDatabaseIfNotExist=true` JDBC option allows MySQL Connector/J to create the database if it is missing, provided the configured database account has the required CREATE privileges. MySQL itself must already be installed and running. See the [MySQL Connector/J connection properties documentation](https://dev.mysql.com/doc/connector-j/en/connector-j-connp-props-connection.html).
 
-1. `src/main/resources/schema.sql` — creates the tables and constraints.
-2. `src/main/resources/data.sql` — inserts the initial skills catalogue.
-
-Do not reimport these scripts into a working database as a substitute for migrations. Back up existing data before schema changes. The seed script does not create login accounts.
-
-#### Alternative: Automatic database initialization
-
-For a fresh, empty database, Spring Boot can initialize the database structure and seed data automatically.
+For the default local database, remove any previous test database URL override:
 
 ```powershell
-$env:SPRING_SQL_INIT_MODE="always"
-$env:SPRING_JPA_HIBERNATE_DDL_AUTO="validate"
-mvn spring-boot:run
+Remove-Item Env:DB_URL -ErrorAction SilentlyContinue
 ```
 
-After successful initialization, stop the application and disable repeated SQL initialization:
+If your MySQL connection differs from the defaults, set the following overrides in the same PowerShell terminal used to launch the application:
 
 ```powershell
-$env:SPRING_SQL_INIT_MODE="never"
-```
-
-This prevents deleted default skills from being reinserted during subsequent application restarts.
-
-### 3. Configure the application
-
-The final development configuration defaults to MySQL on `localhost:3306`, database `labour_placement_db`, username `root` and an empty password, for compatibility with local WAMP. Prefer a dedicated database account with a password and appropriate permissions. Set overrides in the same PowerShell session used to launch the application, if needed:
-
-```powershell
-$env:DB_URL = 'jdbc:mysql://localhost:3306/labour_placement_db?useSSL=false'
+$env:DB_URL = 'jdbc:mysql://localhost:3306/labour_placement_db?useSSL=false&createDatabaseIfNotExist=true'
 $env:DB_USERNAME = 'your_database_username'
 $env:DB_PASSWORD = 'your_database_password'
 ```
 
-Replace placeholders with your own settings; do not commit passwords. The default server address is `127.0.0.1` and the port is `8080` (overridable with `SERVER_PORT`). SQL initialization is disabled (`spring.sql.init.mode=never`) to prevent re-seeding on every restart. Hibernate is configured with `ddl-auto=update` for development. A fresh-installation validation with `ddl-auto=validate` is recommended before release.
+Replace placeholders with your own settings. Prefer a dedicated database account with appropriate permissions and a password. Do not commit credentials. The application binds to `127.0.0.1` on port `8080` by default (port overridable with `SERVER_PORT`).
 
-### 4. Provision an administrator (first run)
+### 3. First run — automatic database initialization and administrator setup
 
-Public registration is for workers and companies only. To create the initial administrator, set the bootstrap variables before starting Spring Boot. Enter a password of at least 12 characters and at most 72 UTF-8 bytes. Use a unique password; the following prompt avoids embedding it in the README or shell command history.
+For a fresh installation only (a missing or empty database), enable SQL initialization in PowerShell:
+
+```powershell
+$env:SPRING_SQL_INIT_MODE = 'always'
+$env:SPRING_JPA_HIBERNATE_DDL_AUTO = 'validate'
+```
+
+Public registration is for workers and companies only. To provision the initial administrator, set the following variables before starting the application. Use a unique password of at least 12 characters and at most 72 UTF-8 bytes.
 
 ```powershell
 $env:LABOUR_ADMIN_USERNAME = 'admin'
@@ -131,15 +125,40 @@ $env:LABOUR_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', $securePass
 mvn spring-boot:run
 ```
 
-The bootstrap creates the account only if it does not already exist. It does not reset an existing administrator password. The username must contain 3–50 lowercase letters, digits or underscores (the bootstrap normalizes input to lowercase).
+On successful first startup:
 
-After stopping the server, remove the bootstrap password from the terminal environment:
+1. MySQL Connector/J creates `labour_placement_db` if it does not exist.
+2. Spring Boot executes `src/main/resources/schema.sql` to create the nine InnoDB tables and their constraints.
+3. Spring Boot executes `src/main/resources/data.sql` to seed the initial eight skills.
+4. Hibernate validates the entity mappings against the database structure.
+5. The administrator bootstrap creates the initial administrator if needed.
+
+No manual database creation or SQL import is required when automatic creation is enabled and the account has sufficient permissions.
+
+The administrator bootstrap does not reset an existing administrator password. The username must contain 3–50 lowercase letters, digits or underscores (the bootstrap normalizes input to lowercase).
+
+For an existing initialized database, leave SQL initialization disabled and do not rerun the seed scripts. If automatic creation is unavailable, create an empty database manually and import `schema.sql` followed by `data.sql`, then start with SQL initialization disabled. Back up existing data before migrations; initialization scripts are not a migration mechanism.
+
+### 4. Subsequent startups
+
+After the first successful startup, stop the application with Ctrl+C and run:
 
 ```powershell
+$env:SPRING_SQL_INIT_MODE = 'never'
+Remove-Item Env:LABOUR_ADMIN_USERNAME -ErrorAction SilentlyContinue
 Remove-Item Env:LABOUR_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+Remove-Variable securePassword -ErrorAction SilentlyContinue
 ```
 
-For subsequent launches, use `mvn spring-boot:run` without the bootstrap variables.
+Disabling repeated initialization prevents deleted default skills from being reinserted. The administrator account and all existing records remain in the database.
+
+For normal usage, start the application with:
+
+```powershell
+mvn spring-boot:run
+```
+
+With the recommended properties above, a new terminal uses `sql.init.mode=never` and `ddl-auto=validate` by default. Reapply any custom database connection overrides when opening a new terminal. The JDBC option creates only the database; the first-run SQL initialization is still required for a new empty database.
 
 ### 5. Open the application
 
@@ -193,6 +212,7 @@ The fresh MySQL database contains nine relational tables, nine primary keys, eig
 Manpower_Management_System/
 ├── pom.xml
 ├── README.md
+├── resources.txt
 ├── AUTOMATED_TESTING.md
 ├── database/
 │   └── schema-audit.sql
@@ -228,7 +248,8 @@ Manpower_Management_System/
 
 - **Database connection failure:** check MySQL is running, database name, port and credentials.
 - **Port 8080 in use:** stop the other server or set `SERVER_PORT` to an unused port and open the corresponding URL.
-- **No skills on a new database:** verify that `data.sql` was imported after the schema.
+- **Missing database or tables:** check the JDBC URL includes `createDatabaseIfNotExist=true`, the database account has creation privileges, and SQL initialization was enabled for the first run only.
+- **No skills on a new database:** verify that `data.sql` executed successfully during initial setup. Do not re-seed an existing working database merely because skills were intentionally deleted.
 - **Administrator cannot log in:** confirm the bootstrap variables were set in the launching terminal and the account was created. Setting a new bootstrap password does not reset an existing account.
 - **Stale frontend:** reload with Ctrl+F5 after updating static files.
 - **Test JVM compatibility problems:** check `mvn -version` and use JDK 21.
