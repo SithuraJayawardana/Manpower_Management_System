@@ -1,7 +1,5 @@
 -- ==============================================================================
 -- Manpower Management System - Database Schema
--- Relational schema; see normalization documentation
--- MySQL 8.0.16+ required for enforced CHECK constraints
 -- ==============================================================================
 
 -- 1. Users Table (Authentication & User Roles)
